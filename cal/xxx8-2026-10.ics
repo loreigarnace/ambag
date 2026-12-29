@@ -23,8 +23,8 @@ UID:1701Q-2027-1@ambag
 DTSTAMP:20261229T000000Z
 DTSTART;VALUE=DATE:20270517
 SUMMARY:BIR 1701Q due
-DESCRIPTION:Income tax\, Jan to Mar 2027. Choose 8% on this one. Open Amba
- g for the amount.
+DESCRIPTION:Income tax\, Jan to Mar 2027. On 8%? Choose it again on this o
+ ne. Open Ambag to see if you need it\, and the amount.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
@@ -37,7 +37,8 @@ UID:1701Q-2027-2@ambag
 DTSTAMP:20261229T000000Z
 DTSTART;VALUE=DATE:20270816
 SUMMARY:BIR 1701Q due
-DESCRIPTION:Income tax\, Jan to Jun 2027. Open Ambag for the amount.
+DESCRIPTION:Income tax\, Jan to Jun 2027. Open Ambag to see if you need it
+ \, and the amount.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
@@ -46,11 +47,26 @@ TRIGGER:-PT63H
 END:VALARM
 END:VEVENT
 BEGIN:VEVENT
+UID:annual2-2026@ambag
+DTSTAMP:20261229T000000Z
+DTSTART;VALUE=DATE:20271015
+SUMMARY:BIR second half due
+DESCRIPTION:Only if you split your 2026 yearly tax in two. Open Ambag for 
+ the amount.
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:BIR second half due
+TRIGGER:-PT63H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
 UID:1701Q-2027-3@ambag
 DTSTAMP:20261229T000000Z
 DTSTART;VALUE=DATE:20271115
 SUMMARY:BIR 1701Q due
-DESCRIPTION:Income tax\, Jan to Sep 2027. Open Ambag for the amount.
+DESCRIPTION:Income tax\, Jan to Sep 2027. Open Ambag to see if you need it
+ \, and the amount.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY

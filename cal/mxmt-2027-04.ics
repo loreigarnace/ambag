@@ -114,7 +114,8 @@ UID:1701Q-2027-2@ambag
 DTSTAMP:20261229T000000Z
 DTSTART;VALUE=DATE:20270816
 SUMMARY:BIR 1701Q due
-DESCRIPTION:Income tax\, Jan to Jun 2027. Open Ambag for the amount.
+DESCRIPTION:Income tax\, Jan to Jun 2027. Open Ambag to see if you need it
+ \, and the amount.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
@@ -218,7 +219,8 @@ UID:1701Q-2027-3@ambag
 DTSTAMP:20261229T000000Z
 DTSTART;VALUE=DATE:20271115
 SUMMARY:BIR 1701Q due
-DESCRIPTION:Income tax\, Jan to Sep 2027. Open Ambag for the amount.
+DESCRIPTION:Income tax\, Jan to Sep 2027. Open Ambag to see if you need it
+ \, and the amount.
 TRANSP:TRANSPARENT
 BEGIN:VALARM
 ACTION:DISPLAY
