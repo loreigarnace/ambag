@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ambag</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'sha256-4AiT5qPyWpaB+TBZhveEH+lZb8nLvcYPhOCQsOaQWvE=' 'sha256-Y1a9/m4/mA/vdx9C3G1m+cjjmuTSNV6O+PwCaVFqeHs=' 'sha256-TDJybwnsTLDUAmQGt9+CcnRiVgFlV8xYgkfWP8omVsk=' 'sha256-L9i+pH2UbL0/9RZ0l7SXGHB4ris/lLGhiWOFdPjFfEE=' 'sha256-MUZNr8yoDaOLojtpjpFR0TnD3UaB2fyTLpB13DkVpa0=';style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;img-src 'self' data: blob:;connect-src 'self';manifest-src 'self';worker-src 'self';base-uri 'none';form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'sha256-N0+iZrJ9Lv+VxGRjHBJXt4q08bs6GKgwANPMwZvFdBU=' 'sha256-Y1a9/m4/mA/vdx9C3G1m+cjjmuTSNV6O+PwCaVFqeHs=' 'sha256-TDJybwnsTLDUAmQGt9+CcnRiVgFlV8xYgkfWP8omVsk=' 'sha256-gHHsxSfZFJsM46L6+u/7frgfQDCUz9+iK744A+sjeq8=' 'sha256-MUZNr8yoDaOLojtpjpFR0TnD3UaB2fyTLpB13DkVpa0=';style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;img-src 'self' data: blob:;connect-src 'self';manifest-src 'self';worker-src 'self';base-uri 'none';form-action 'none'">
 <meta name="description" content="A free guide to Philippine taxes and contributions: SSS, PhilHealth, Pag-IBIG, GSIS and BIR. Not a government app.">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
@@ -18,36 +18,68 @@ const mm=q=>matchMedia(q).matches,app=navigator.standalone===true||mm('(display-
 // links tapped in Messenger, Facebook, Instagram, TikTok or Viber open in those apps' own small browser
 const inapp=!app&&(/FBAN|FBAV|FB_IAB|FBIOS|Messenger|Orca-Android|Instagram|musical_ly|Bytedance|TikTok|Viber|\bLine\/|Twitter|Snapchat|LinkedInApp|\bGSA\//i.test(ua)||(ios&&!/Safari\//.test(ua))||(android&&/; ?wv\)/.test(ua)));
 const other=ios&&/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/.test(ua),v=+(/Version\/(\d+)/.exec(ua)||[])[1]||0,pad=ios&&!/iPhone|iPod/.test(ua),menu=ios&&!other&&!pad&&v>=26?(v>=27?'left':'right'):'';
+// Chrome on iPhone keeps Share at the top left. Newer iPhones hide Add to Home Screen behind View More (seen on a real one, 29 Dec 2026)
+const cr=ios&&!pad&&/CriOS/.test(ua),os=/OS (\d+)_(\d+)/.exec(ua),more=ios&&(!!menu||(pad&&v>=26)||(other&&!(os&&(+os[1]<18||(+os[1]===18&&+os[2]<6)))));
+// newer iPhones report 18_6 or 18_7 whatever they run. Samsung Internet keeps its menu, three lines, in a bottom corner
+const sam=android&&/SamsungBrowser/.test(ua);
 const phone=ios||android,home=ios?'Safari':'Chrome',link=location.origin+location.pathname;
 const $=i=>document.getElementById(i);let ask=null,W;
 const svg=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 const I={share:svg('<path d="M12 14.500V3.500M8.300 6.800 12 3.200l3.700 3.600M7.500 10H6a1.500 1.500 0 0 0-1.500 1.500v7.500A1.500 1.500 0 0 0 6 20.500h12a1.500 1.500 0 0 0 1.500-1.500v-7.500A1.500 1.500 0 0 0 18 10h-1.500"/>'),
 plus:svg('<rect x="3.500" y="3.500" width="17" height="17" rx="4.500"/><path d="M12 8.200v7.600M8.200 12h7.600"/>'),
 dots:svg('<g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.900"/><circle cx="12" cy="12" r="1.900"/><circle cx="19" cy="12" r="1.900"/></g>'),
+down:svg('<path d="M5.500 9l6.500 6.500L18.500 9"/>'),
 page:svg('<path d="M5 7.500h14M5 12h14M5 16.500h9"/>'),
 copy:svg('<rect x="8.500" y="8.500" width="12" height="12" rx="3"/><path d="M15.500 5.500a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/>'),
 globe:svg('<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5.500 5 5.500 12 0 17M12 3.500c-5.500 5-5.500 12 0 17"/>')};
 const icon='<img src="icon-192.png" width="60" height="60" alt="">';
-const bar=(x,at)=>`<span class="bar ${at||''}"><i></i><u>${x}</u></span>`,item=(x,t)=>`<span class="item"><b>${t}</b>${x}</span>`;
+const bar=(x,at)=>`<span class="tbar ${at||''}"><i></i><u>${x}</u></span>`,item=(x,t)=>`<span class="item"><b>${t}</b>${x}</span>`;
 const row=(pic,h,p)=>`<li><span class="shot">${pic}</span><span><h3>${h}</h3>${p?`<p class="small">${p}</p>`:''}</span></li>`;
 const set=()=>!!W?.isSet?.();
+// the picture list, for links opened inside Messenger and the like
 function steps(){
 const move=set()?row(item(I.copy,'Copy my records'),'Copy your records','<button class="go" data-g="copy">Copy</button>'):'',paste=set()?'Scroll to "I have a backup", then paste.':'';
-if(inapp)return{h:`Open Ambag in ${home}${set()?'':' first'}`,p:'This small browser can lose your records.',l:move+row(bar(I.dots,'up'),'Tap the menu','Look in a corner of this screen.')+row(item(I.globe,'Open in browser'),`Choose ${home}`,'It may say "Open in external browser".')+(set()?row(icon,'Paste them there',paste):'')};
-const last=row(icon,menu||pad?'Tap Add, then open it there':'Open Ambag from there',paste||(menu||pad?'Keep "Open as Web App" on.':'Your records stay in it.'));
-return{h:'Put Ambag on your Home Screen',p:set()?'It opens like an app and keeps your records.':'Your free guide to taxes and contributions. It keeps your records best there.',l:move+(other||pad?row(bar(I.share,'up'),'Tap Share','At the top, beside the address.'):menu?row(menu==='left'?bar(I.page,'left'):bar(I.dots),'Tap this, then Share','See Share already? Tap that.'):row(bar(I.share,'mid'),'Tap Share','At the bottom of Safari.'))+row(item(I.plus,'Add to Home Screen'),'Tap Add to Home Screen',menu||pad?'Scroll down, or tap View More.':'Scroll down to find it.')+last}}
-function show(){const g=$('get'),s=steps();$('getH').textContent=s.h;$('getP').textContent=s.p;$('getL').innerHTML=s.l;
-$('getA').hidden=!inapp||(ios&&set());$('getA').textContent=android?'Open in Chrome':'Copy link';$('getX').textContent=set()?'Not now':'Try it here first';
-g.back=document.activeElement;g.hidden=false;for(const e of[document.querySelector('main'),$('nav'),$('sheet')])e.inert=true;$('getH').focus()}
-function hide(){const g=$('get');g.hidden=true;const s=!$('sheet').hidden;$('sheet').inert=false;document.querySelector('main').inert=$('nav').inert=s;(s?$('stepQ'):g.back)?.focus?.({preventScroll:true})}
+return{h:`Open Ambag in ${home}${set()?'':' first'}`,p:'This small browser can lose your records.',l:move+row(bar(I.dots,'up'),'Tap the menu','Look in a corner of this screen.')+row(item(I.globe,'Open in browser'),`Choose ${home}`,'It may say "Open in external browser".')+(set()?row(icon,'Paste them there',paste):'')};
+}
+// a small practice phone: one glowing button at a time, in the places the real ones are
+const vd=svg('<g fill="currentColor" stroke="none"><circle cx="12" cy="5" r="1.900"/><circle cx="12" cy="12" r="1.900"/><circle cx="12" cy="19" r="1.900"/></g>'),hot=(x,l,c)=>`<button class="hot ${c||''}" data-g="tap"${l?` aria-label="${l}"`:''}>${x}</button>`,up=(android&&!sam)||other||pad;
+const page=(b,x)=>`${up?b:''}<div class="pg" aria-hidden="true"><b>Ambag</b><i style="width:58%"></i><i style="width:82%"></i><s></s><s></s></div>${up?'':b}${x||''}`,adr='<em aria-hidden="true">ambag</em>',gh=x=>`<span class="gh" aria-hidden="true">${x}</span>`;
+const barOf=h=>sam?`<div class="tb">${adr}${h?hot(I.page,'Menu, three lines'):gh(I.page)}</div>`:android?`<div class="tb">${adr}${h?hot(vd,'Three dots menu'):gh(vd)}</div>`:cr?`<div class="tb">${h?hot(I.share,'Share'):gh(I.share)}${adr}${gh(I.dots)}</div>`:up?`<div class="tb">${adr}${h?hot(I.share,'Share'):gh(I.share)}</div>`:menu==='left'?`<div class="tb">${h?hot(I.page,'Page menu'):gh(I.page)}${adr}</div>`:menu?`<div class="tb">${adr}${h?hot(I.dots,'Three dots menu'):gh(I.dots)}</div>`:`<div class="tb mid">${gh('‹')}${gh('›')}${h?hot(I.share,'Share'):gh(I.share)}${gh(I.page)}${gh(I.copy)}</div>`;
+const pop=(b,c)=>`<div class="mn ${c||''}">${b}</div>`,line=x=>`<span class="ln" aria-hidden="true">${x}</span>`,SELF='Practice first. Nothing here is real.';
+const PLAY=sam?[
+{h:'Tap the three lines',p:SELF,d:page(barOf(1))},
+{h:'Tap Add page to',p:'It opens a short list.',d:page(barOf(),pop(hot('Add page to'+I.plus)+line('Downloads')+line('Settings'),'br'))},
+{h:'Tap Home screen',p:'It may ask you to add it.',d:page(barOf(),pop(line('Bookmarks')+hot('Home screen'),'br'))},
+{h:'Tap Add',p:'It keeps the name Ambag.',d:page(barOf(),pop(`<p>${icon}<b>Ambag</b></p>`+hot('Add','','go'),'cd'))}]:android?[
+{h:'Tap the three dots',p:SELF,d:page(barOf(1))},
+{h:'Tap Add to Home screen',p:'It may say Install app.',d:page(barOf(),pop(line('New tab')+line('Bookmarks')+hot('Add to Home screen')+line('Settings'),'tr'))},
+{h:'Tap Install',p:'It may say Add.',d:page(barOf(),pop(`<p>${icon}<b>Ambag</b></p>`+hot('Install','','go'),'cd'))}]:[
+menu?{h:menu==='left'?'Tap the page button':'Tap the three dots',p:SELF,d:page(barOf(1))}:{h:'Tap the Share button',p:SELF,d:page(barOf(1))},
+...(menu?[{h:'Now tap Share',p:'It opens a list.',d:page(barOf(),pop(hot('Share'+I.share)+line('Add to Bookmarks')+line('Find on Page'),menu==='left'?'bl':'br'))}]:[]),
+...(more?[{h:'Tap View More',p:"The rest of the list is behind it.",d:page('',pop(`<p>${icon}<b>Ambag</b></p><div class="sr"><span aria-hidden="true">${gh(I.copy)}Copy</span><span aria-hidden="true">${gh(I.page)}Reading List</span><span>${hot(I.down,'View More')}<i aria-hidden="true">View More</i></span></div>`,'sh'))}]:[]),
+{h:'Tap Add to Home Screen',p:'On your phone: scroll down to find it.',d:page('',pop(line('Find in Page')+line('Print')+hot('Add to Home Screen'+I.plus)+line('Add to New Quick Note'),'sh'))},
+{h:'Tap Add',p:more?'Keep "Open as Web App" on.':'It keeps the name Ambag.',d:page('',pop(`<div class="ah">${gh('Cancel')}${hot('Add','','go')}</div><p>${icon}<b>Ambag</b></p>`,'sh'))}];
+PLAY.push({h:'There it is. Tap Ambag',p:'Open it from here every time.',d:`<div class="hm">${'<i aria-hidden="true"></i>'.repeat(5)}${hot(icon+'<b>Ambag</b>','','ap')}<i aria-hidden="true"></i><i aria-hidden="true"></i></div>`});
+const real=()=>{const move=set()&&ios,a=android&&ask?[['','Tap Install below']]:sam?[[I.page,'Tap the three lines'],[I.plus,'Tap Add page to'],['','Home screen, then open it there']]:android?[[vd,'Tap the three dots'],[I.plus,'Add to Home screen'],['','Tap Install, then open it there']]:[...(menu?[[menu==='left'?I.page:I.dots,'Tap this, then Share']]:[[I.share,'Tap Share']]),...(more?[[I.down,'Tap View More']]:[]),[I.plus,'Add to Home Screen'],['',move?'Tap Add, open it, paste your copy':'Tap Add, then open it there']];
+return(move?`<li><i>${I.copy}</i><b>Copy your records first</b><button class="go" data-g="copy">Copy</button></li>`:'')+a.map(([i,h])=>`<li><i>${i||icon}</i><b>${h}${move&&!i?'<small>Under "I have a backup"</small>':''}</b></li>`).join('')};
+let at=0;
+function show(n){at=typeof n==='number'?n:0;const one=android&&ask&&!inapp,g=$('get'),s=inapp?steps():null,L=PLAY.length,now=!inapp&&at>=L,q=now||inapp?null:PLAY[at];
+$('getR').innerHTML=!set()&&W?.rail?W.rail(inapp?'Open the link':'Home Screen'):'';$('getH').textContent=s?s.h:now?'Now do it for real':q.h;$('getP').textContent=s?s.p:now?(one?'Then open it from your Home Screen.':sam?'Look in a bottom corner.':other&&!cr?'Find Share near the address, or in the menu.':up?'Follow the arrow, at the very top.':'Follow the arrow, at the very bottom.'):q.p;
+$('getL').innerHTML=s?s.l:now?real():`<li class="ph" data-n="${at}">${q.d}</li>`;$('getL').className=s?'':now?'rl':'pl';$('getS').innerHTML=q?PLAY.map((_,i)=>`<i class="${i<at?'f':i===at?'n':''}"></i>`).join(''):'';
+g.className=now?'now '+(one?'tr na':sam?'na':cr?'tr tl':other?'tr na':up?'tr':menu==='left'?'bl':menu?'br':'bc'):'';$('getW').innerHTML=now?svg(up?'<path d="M12 20V4M5 11l7-7 7 7"/>':'<path d="M12 4v16M5 13l7 7 7-7"/>'):'';
+$('getA').hidden=inapp&&ios&&set();$('getA').className=s||one?'go':'';$('getA').textContent=s?(android?'Open in Chrome':'Copy link'):one?'Install':now?'Practice again':'Skip practice';$('getX').textContent=set()?'Not now':'Try it here first';
+if(g.hidden){g.back=document.activeElement;g.hidden=false;for(const e of[document.querySelector('main'),$('nav'),$('sheet')])e.inert=true}g.querySelector('.pane').scrollTop=0;$('getH').focus({preventScroll:true})}
+function hide(){const g=$('get');if(g.hidden)return;g.hidden=true;const s=!$('sheet').hidden;$('sheet').inert=false;document.querySelector('main').inert=$('nav').inert=s;(s?$('stepQ'):g.back)?.focus?.({preventScroll:true});W?.tour?.()}
+const install=()=>{const a=ask;ask=null;a.prompt();a.userChoice.then(()=>W.redraw())};
 const copy=async(t,ok,no)=>{try{await navigator.clipboard.writeText(t);W.toast(ok)}catch{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';$('get').append(a);a.select();let y=false;try{y=document.execCommand('copy')}catch{}a.remove();W.toast(y?ok:no)}};
 addEventListener('DOMContentLoaded',()=>{
 $('getX').onclick=hide;
-$('getA').onclick=()=>{if(android)location.href='intent://'+link.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(link)+';end';else copy(link,'Link copied. Paste it in Safari.',"Couldn't copy. Press and hold the address instead.")};
-$('getL').onclick=e=>{if(e.target.closest('[data-g=copy]'))copy(W.backup(),'Records copied',"Couldn't copy. Close this, then open Privacy and backup.")};
+$('getA').onclick=()=>{if(!inapp){if(android&&ask){install();hide()}else show(at>=PLAY.length?0:PLAY.length);return}if(android)location.href='intent://'+link.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(link)+';end';else copy(link,'Link copied. Paste it in Safari.',"Couldn't copy. Press and hold the address instead.")};
+$('getL').onclick=e=>{if(e.target.closest('[data-g=tap]'))show(at+1);if(e.target.closest('[data-g=copy]'))copy(W.backup(),'Records copied',"Couldn't copy. Close this, then open Privacy and backup.")};
+$('get').onmousedown=e=>{if(e.target===$('get'))e.preventDefault()};
 $('get').onkeydown=e=>{e.stopPropagation();if(e.key==='Escape')hide()}});
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;W?.redraw()});
-addEventListener('appinstalled',()=>{ask=null;W?.redraw()});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;W?.redraw();if(android&&!$('get')?.hidden)show(at)});
+addEventListener('appinstalled',()=>{ask=null;hide();W?.redraw();W?.toast('Ambag is on your Home Screen')});
 // official sites open beside Ambag, never in place of it
 document.addEventListener('click',e=>{const a=e.target.closest?.('a[href]');if(a&&/^https?:$/.test(a.protocol)&&a.origin!==location.origin){a.target='_blank';a.rel='noopener noreferrer'}},true);
 if('serviceWorker'in navigator){const had=!!navigator.serviceWorker.controller;let fresh=false,seen=Date.now();
@@ -59,7 +91,8 @@ navigator.serviceWorker.addEventListener('controllerchange',()=>{fresh=had;setTi
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&fresh&&W?.idle())location.reload()})}
 return{app,ios,android,inapp,
 bind(x){W=x;if(app||(android&&x.isSet()))navigator.storage?.persist?.().catch?.(()=>{})},
-first(){if(!app&&(ios||inapp))show()},
+phone,show(){show()},
+first(){if(!app&&(phone||inapp))show()},
 ok:()=>app?(phone?'Saved on this phone':'Saved on this computer'):'Saved in this browser only',
 card(keeps){if(!keeps)return{h:'Nothing is being saved here',p:inapp?`Open Ambag in ${home}, or keep a backup.`:'Private browsing may be on. Keep a backup.',b:inapp?'Show me how':'Back up'};
 if(app)return null;if(inapp)return{h:`Open Ambag in ${home}`,p:'This small browser can lose your records.',b:'Show me how'};
@@ -67,7 +100,7 @@ if(ios)return{h:'Put Ambag on your Home Screen',p:'Safari can delete records you
 if(ask)return{h:'Install Ambag',p:'It opens like an app, even offline.',b:'Install'};
 return{h:'Only saved in this browser',p:'Clearing the browser erases your records. Keep a backup.',b:'Back up'}},
 // true when the card's button was something other than Back up
-act(){const b=$('mineB').textContent;if(b==='Show me how'){show();return true}if(b==='Install'&&ask){const a=ask;ask=null;a.prompt();a.userChoice.then(()=>W.redraw());return true}return false},
+act(){const b=$('mineB').textContent;if(b==='Show me how'){show();return true}if(b==='Install'&&ask){install();return true}return false},
 safe:()=>(app?`Your records stay on this ${phone?'phone':'computer'} and are never sent anywhere. Deleting Ambag or changing ${phone?'phones':'computers'} can erase them, so keep a backup.`:'Your records stay in this browser and are never sent anywhere. Clearing it erases them, and they don\'t follow you to another phone or app, so keep a backup. Don\'t use a shared computer.')+' No account, ads or tracking.',
 cal:k=>ios?new URL('cal/'+k+'.ics',location.href.split('#')[0]).href:'',
 files:inapp?null:{async save({filename,data}){const type={json:'application/json',csv:'text/csv',ics:'text/calendar'}[filename.split('.').pop()]||'text/plain',f=new File([data],filename,{type});
@@ -99,8 +132,14 @@ h1{font-size:clamp(62px,18vw,84px);font-weight:500;line-height:1;letter-spacing:
 p{margin:0 0 10px}.small{font-size:14px;color:var(--soft)}a{color:inherit;text-underline-offset:3px}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid #7c79ff;outline-offset:2px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(14px + env(safe-area-inset-top,0px)) 0 6px}
-.top b{font-size:21px;font-weight:600;letter-spacing:-.03em}#status{font-size:13px;color:var(--soft);text-align:right}
+/* the header stays in view and says which screen, and which part of it, you are on */
+html{scroll-padding:calc(80px + env(safe-area-inset-top,0px)) 0 calc(120px + env(safe-area-inset-bottom,0px))}
+.top{position:sticky;top:0;z-index:3;display:grid;grid-template-columns:minmax(0,1fr) auto 44px;align-items:center;gap:10px;min-height:62px;padding:calc(9px + env(safe-area-inset-top,0px)) 0 7px}
+.top::before{content:"";position:absolute;z-index:-1;inset:0 -16px;background:var(--sheet);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-bottom:1px solid var(--line);opacity:0;pointer-events:none}@media(min-width:760px){.top::before{border-radius:0 0 26px 26px}}.top.stuck::before{opacity:1}.top:not(.stuck){grid-template-columns:minmax(max-content,1fr) minmax(0,max-content) 44px}body:has(#up:not([hidden])){padding-bottom:calc(176px + env(safe-area-inset-bottom,0px))}
+#here{overflow:hidden;line-height:1.15}#here small{display:block;font-size:13.5px;font-weight:500;letter-spacing:-.01em;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ask{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;text-decoration:none;font-size:20px;font-weight:600;background:var(--solid);border:1px solid var(--edge);box-shadow:var(--lift)}
+nav #up{position:absolute;right:2px;bottom:calc(100% + 12px);min-height:46px;padding:0 18px 0 12px;background:var(--on);color:var(--onink);border-color:transparent;font-weight:600;box-shadow:0 14px 30px -10px light-dark(#3a3f9c,#000)}nav #up svg{width:22px;height:22px;padding:0;stroke-width:2.2}body:has(#toast:not([hidden])) nav #up{bottom:calc(100% + 78px)}
+.top b{font-size:21px;font-weight:600;letter-spacing:-.03em}#status{font-size:13px;line-height:1.25;color:var(--soft);text-align:right;max-width:150px;grid-column:2;grid-row:1}.top.stuck #status.ok{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0}#here{grid-column:1;grid-row:1}#ask{grid-column:3;grid-row:1}
 .hero{position:relative;padding:10px 4px 6px;display:grid;grid-template-rows:auto minmax(150px,auto);isolation:isolate}.hero .lab{grid-row:3}.hero h1{grid-row:4}.hero .left{grid-row:5}
 .hello{grid-row:1;padding-top:8px;width:46%;min-height:68px;font-size:27px;line-height:1.12;letter-spacing:-.03em;font-weight:500}
 .hero{--w:min(310px,78vw);--r:-34px}.coin{position:absolute;z-index:-1;right:var(--r);top:-26px;width:var(--w);height:auto;max-width:none;transition:opacity .9s}
@@ -168,7 +207,7 @@ details .in{padding:6px 20px 16px}
 .pips{display:flex;gap:4px;margin-top:8px}.pips i{flex:0 1 26px;height:5px;border-radius:9px;background:light-dark(#4b46e02b,#ffffff26)}.pips i.f{background:light-dark(#4b46e0,#fff)}.fr.dn .pips i{background:var(--ok)}
 #pop{position:fixed;inset:0;z-index:8;background:light-dark(#2a2d6a66,#000000a6);display:grid;align-items:end;justify-items:center}#pop .pane{position:relative;isolation:isolate;overflow:auto;overscroll-behavior:contain;width:100%;max-width:520px;max-height:min(94%,860px);background:var(--sheet);-webkit-backdrop-filter:blur(30px) saturate(1.5);backdrop-filter:blur(30px) saturate(1.5);border:1px solid var(--edge);border-radius:36px 36px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom,0px))}#pop .pane.full{height:min(94%,780px);display:flex;flex-direction:column}
 #pop .pane::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:420px;border-radius:36px 36px 0 0;background:radial-gradient(90% 74% at 50% 24%,var(--c),transparent 72%);opacity:.75}
-.ptop{display:flex;align-items:center;gap:10px}.ptop .ic{width:36px;height:36px;padding:6px}.ptop .ic img{height:24px}.ptop b{flex:1;font-weight:500;font-size:15px;line-height:1.2}.ptop button{min-height:44px;padding:0 16px;font-size:14px}
+.ptop{display:flex;align-items:center;gap:10px;position:sticky;top:-16px;z-index:3;margin:-16px -18px 0;padding:16px 18px 8px;border-radius:36px 36px 0 0}[data-sc]>.ptop{background:light-dark(#eceeff,#0d0f17);border-bottom:1px solid var(--line)}.ptop .ic{width:36px;height:36px;padding:6px}.ptop .ic img{height:24px}.ptop b{flex:1;font-weight:500;font-size:15px;line-height:1.2}.ptop button{min-height:44px;padding:0 16px;font-size:14px}
 .segs{display:flex;gap:5px;margin:14px 0 0}.segs i{flex:1;height:5px;border-radius:9px;background:light-dark(#10122b26,#ffffff2e)}.segs i.f{background:var(--on)}.segs i.n{background:light-dark(#4b46e080,#ffffff8c)}
 .cardx{flex:1 0 auto;display:flex;flex-direction:column;text-align:center}.stage{flex:1 1 auto;min-height:212px;display:grid;place-items:center;padding:14px 0 6px;position:relative}.stage>.pic{width:min(256px,66vw,34vh)}
 .cardx h2{font-size:28px;margin:4px 0 6px;letter-spacing:-.035em;text-wrap:balance}.cardx .d{font-size:16px;color:var(--soft);margin:0 auto 12px;max-width:21em;min-height:1.4em;text-wrap:balance}
@@ -230,7 +269,23 @@ form.add{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));g
 @media(prefers-reduced-motion:no-preference){.prog i{transition:width .3s}button,.btn,.tile,.plan{transition:transform .16s cubic-bezier(.23,1,.32,1)}.coin{animation:fl 7s ease-in-out infinite alternate}@keyframes fl{from{transform:translateY(-5px) rotate(-1.5deg)}to{transform:translateY(7px) rotate(1.5deg)}}}
 body.wait :is(#heroAmt,#heroLeft,#chip,#stackBar,.tile .amt,.tile .why,#nextDue,#dues){opacity:0}
 .nogov{margin:14px 0 2px}#mine .row{margin:10px 0 0}
+#sheet .pane,#pop .pane.full{scroll-padding:72px 0 96px}#sheet .pane>.row:first-child{position:sticky;top:-20px;z-index:3;margin:-20px -20px 0!important;padding:14px 20px 8px}#sheet .pane[data-sc]>.row:first-child{background:light-dark(#eceeff,#0d0f17);border-bottom:1px solid var(--line)}#stepN{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}[data-sc] #stepN{color:var(--ink);font-weight:600;font-size:15px}
 #sheet .pane:has(#stepNext){padding-bottom:0}#sheet .row:has(>#stepNext){position:sticky;bottom:0;z-index:2;margin:6px -20px 0;padding:12px 20px calc(16px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,light-dark(#e9ebff,#0d0e1a) 14px)}
+/* tap-along tour: a lit window over the real button, a finger on it, and one short card */
+#tour{position:fixed;inset:0;z-index:12;overflow:hidden;touch-action:pinch-zoom;-webkit-tap-highlight-color:transparent}
+#hole{position:absolute;border-radius:28px;box-shadow:0 0 0 3px #a5a2ff,0 0 34px 6px #7c79ff99,0 0 0 200vmax light-dark(#14163ab8,#000000c4);cursor:pointer}
+#hole::after{content:"";position:absolute;inset:-3px;border-radius:inherit;border:3px solid #a5a2ff;opacity:0}
+#fing{position:absolute;width:46px;height:46px;margin:-6px 0 0 -14px;pointer-events:none;filter:drop-shadow(0 8px 10px #0007)}#fing svg{width:100%;height:100%;display:block}
+#tip{position:absolute;width:min(366px,calc(100% - 24px));background:light-dark(#fbfbff,#1a1c2b);border:1px solid var(--edge);border-radius:28px;padding:14px 16px 12px 18px;box-shadow:0 26px 60px -18px #000c}
+#tip .segs{margin:0 0 9px}#tip .segs i{height:4px}#tipP{font-size:13px;font-weight:500;color:var(--soft);display:block;margin-bottom:3px}#tip h2{font-size:21px;font-weight:600;line-height:1.18;letter-spacing:-.025em;margin:0;outline:none}#tip p{margin:4px 0 0;font-size:15.5px;line-height:1.35;color:var(--soft)}#tip p b{color:var(--ink);font-weight:600}
+#tip .row{margin:10px 0 0;justify-content:space-between;flex-wrap:nowrap}#tip .row button{min-height:44px;padding:0 18px;white-space:nowrap}#tip .row #tipX{background:none;border-color:transparent;padding-inline:0 14px;color:var(--soft)}
+#tip::after{content:"";position:absolute;left:var(--ax,50%);width:16px;height:16px;margin-left:-8px;background:inherit;transform:rotate(45deg);border-radius:4px 0 0 0}#tip.up::after{top:-7px}#tip.dn::after{bottom:-7px;transform:rotate(225deg)}#tip.mid::after,#tip.dock::after{display:none}
+#tour.off #tip,#tour.off #hole,#tour.off #fing,#tour.sw #tip,#tour.sw #fing{opacity:0}#tour.yes #hole{box-shadow:0 0 0 4px #37d99a,0 0 34px 8px #37d99a99,0 0 0 200vmax light-dark(#14163ab8,#000000c4)}#tour.yes #hole::after,#tour.yes #fing{display:none}#tour.yes #tipH::before{content:'✓ ';color:var(--ok)}
+#tour.mid{background:light-dark(#14163ab8,#000000c4)}#tour.mid #hole,#tour.mid #fing{display:none}#tip.mid{left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;padding:20px 22px 18px;border-radius:36px;max-height:calc(100% - 16px);overflow:auto}#tip.mid h2{font-size:28px;font-weight:500}#tip.mid .pic{width:min(168px,26vh);margin:0 auto 4px}#tip.mid .row{margin-top:18px;gap:10px}#tip.mid .row button{flex:1;padding:0 12px}#tip.mid .row #tipX{background:var(--solid);border-color:var(--edge);color:var(--ink);padding:0 12px}
+.rail{list-style:none;display:flex;margin:0 0 14px;padding:0;gap:4px}.rail li{flex:1;font-size:13px;line-height:1.2;color:var(--soft);text-align:center;position:relative}.rail li i{display:grid;place-items:center;width:26px;height:26px;margin:0 auto 5px;border-radius:50%;font:600 13px/1 Geist,system-ui,sans-serif;background:light-dark(#dfe3ff,#2b2e44);color:var(--ink);position:relative;z-index:1}.rail li+li::before{content:"";position:absolute;top:12px;right:50%;width:100%;height:2px;background:light-dark(#c8ceff,#3a3e58)}.rail .f i{background:var(--ok);color:light-dark(#fff,#0a0b12)}.rail .n i{background:var(--on);color:var(--onink);box-shadow:0 0 0 4px light-dark(#4b46e033,#ffffff33)}.rail .n{color:var(--ink);font-weight:600}
+@media(prefers-reduced-motion:no-preference){.top::before{transition:opacity .18s}#tip,#hole,#fing{transition:opacity .16s ease-out}#tour.mv #hole{transition:left .34s cubic-bezier(.23,1,.32,1),top .34s cubic-bezier(.23,1,.32,1),width .34s cubic-bezier(.23,1,.32,1),height .34s cubic-bezier(.23,1,.32,1),opacity .16s}#hole::after{animation:hl 1.9s ease-out infinite}@keyframes hl{0%{opacity:.9;transform:none}70%,100%{opacity:0;transform:scale(1.06,1.14)}}#fing svg{animation:fg 1.9s cubic-bezier(.45,0,.3,1) infinite}@keyframes fg{0%,58%,100%{transform:translate(5px,9px)}18%,30%{transform:none}}#tour.no #hole{animation:sk .3s}@keyframes sk{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}nav #up{animation:nu .22s cubic-bezier(.23,1,.32,1)}@keyframes nu{from{opacity:0;transform:translateY(10px)}}}
+@media(max-height:620px){#tip{padding:11px 14px 9px 16px}#tip h2{font-size:19px}#tip p{font-size:15px}#tip.mid .pic{width:112px}}@media(max-height:480px){#tip.mid .pic,#tip.mid .rail{display:none}}
+@media(forced-colors:active){#hole{outline:3px solid Highlight;outline-offset:2px}#tip .segs i{border:1px solid CanvasText}#tip .segs i.f,#tip .segs i.n{background:Highlight;forced-color-adjust:none}#tip .row #tipX{padding-inline:14px}}
 /* Home Screen help */
 #get{position:fixed;inset:0;z-index:8;background:light-dark(#2a2d6a80,#000000b8);display:grid;align-items:end;justify-items:center}
 #get .pane{background:var(--sheet);-webkit-backdrop-filter:blur(30px) saturate(1.5);backdrop-filter:blur(30px) saturate(1.5);border:1px solid var(--edge);width:100%;max-width:560px;max-height:94%;overflow:auto;border-radius:36px 36px 0 0;padding:26px 20px calc(18px + env(safe-area-inset-bottom,0px))}
@@ -241,21 +296,43 @@ body.wait :is(#heroAmt,#heroLeft,#chip,#stackBar,.tile .amt,.tile .why,#nextDue,
 .shot{position:relative;height:84px;border-radius:19px;overflow:hidden;display:grid;place-items:center;background:radial-gradient(90% 90% at 80% 0,light-dark(#aab4ff,#3a37b8),transparent 75%),light-dark(#e9ecff,#0b0d18)}
 .shot svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .shot>img{border-radius:14px;box-shadow:0 10px 20px -8px #000a}
-.bar{position:absolute;left:10px;right:10px;bottom:12px;height:40px;border-radius:99px;background:light-dark(#fff,#23263a);display:flex;align-items:center;justify-content:flex-end;padding:0 4px;box-shadow:0 8px 18px -10px #0008}.bar.up{bottom:auto;top:12px}
-.bar i{position:absolute;left:14px;width:44%;height:7px;border-radius:9px;background:light-dark(#c9cee8,#4a4f6e)}.bar.left{justify-content:flex-start}.bar.left i{left:auto;right:14px}.bar.mid{justify-content:center}.bar.mid i{width:16%}.bar.mid::after{content:"";position:absolute;right:14px;width:16%;height:7px;border-radius:9px;background:light-dark(#c9cee8,#4a4f6e)}
-.bar u{position:relative;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#5753ea;color:#fff;text-decoration:none}.bar u svg{width:20px;height:20px}.bar em{font:700 20px/1 system-ui}
-.bar u::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid #8f8bff;animation:tap 1.8s ease-out infinite}@keyframes tap{from{transform:scale(.8);opacity:1}to{transform:scale(1.25);opacity:0}}
+.tbar{position:absolute;left:10px;right:10px;bottom:12px;height:40px;border-radius:99px;background:light-dark(#fff,#23263a);display:flex;align-items:center;justify-content:flex-end;padding:0 4px;box-shadow:0 8px 18px -10px #0008}.tbar.up{bottom:auto;top:12px}
+.tbar i{position:absolute;left:14px;width:44%;height:7px;border-radius:9px;background:light-dark(#c9cee8,#4a4f6e)}.tbar.left{justify-content:flex-start}.tbar.left i{left:auto;right:14px}.tbar.mid{justify-content:center}.tbar.mid i{width:16%}.tbar.mid::after{content:"";position:absolute;right:14px;width:16%;height:7px;border-radius:9px;background:light-dark(#c9cee8,#4a4f6e)}
+.tbar u{position:relative;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#5753ea;color:#fff;text-decoration:none}.tbar u svg{width:20px;height:20px}.tbar em{font:700 20px/1 system-ui}
+.tbar u::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid #8f8bff;animation:tap 1.8s ease-out infinite}@keyframes tap{from{transform:scale(.8);opacity:1}to{transform:scale(1.25);opacity:0}}
 .item{width:calc(100% - 16px);min-height:42px;border-radius:13px;background:light-dark(#fff,#23263a);display:flex;align-items:center;justify-content:space-between;gap:4px;padding:5px 9px;color:light-dark(#4b46e0,#b9b6ff);box-shadow:0 8px 18px -10px #0008}.item b{font-size:12px;line-height:1.15;font-weight:600;color:var(--ink)}.item svg{width:21px;height:21px}
-@media(prefers-reduced-motion:reduce){.bar u::after{animation:none;transform:scale(1.05)}}
+@media(prefers-reduced-motion:reduce){.tbar u::after{animation:none;transform:scale(1.05)}}
 @media(max-height:620px){#get .pane{padding-top:18px}#getH{font-size:23px}#getL{margin:10px 0;gap:7px}.shot{height:72px}}
 @media(max-width:350px){#getL li{grid-template-columns:108px minmax(0,1fr);gap:10px}.item b{font-size:11px}}
+/* the practice phone */
+#getL.pl{display:block;margin:12px 0 10px}#getL .ph{display:block;position:relative;width:min(290px,100%);height:clamp(214px,38vh,330px);margin:0 auto;padding:0;border-radius:34px;overflow:hidden;border:7px solid light-dark(#23263a,#3a3e58);background:radial-gradient(90% 60% at 85% 8%,light-dark(#aab4ff,#3a37b8),transparent 75%),light-dark(#e9ecff,#0b0d18);display:flex;flex-direction:column;align-items:stretch}
+#getS{max-width:290px;margin:0 auto 12px}#getS:empty{display:none}
+.ph .pg{flex:1;padding:18px 18px 0;overflow:hidden}.ph .pg>b{display:block;font-size:20px;font-weight:600;letter-spacing:-.03em;margin-bottom:12px}.ph .pg i,.ph .pg s{display:block;height:9px;border-radius:9px;background:light-dark(#c3caf0,#2c3050);margin-bottom:9px}.ph .pg s{height:54px;border-radius:18px;margin-top:12px}
+.ph .tb{display:flex;align-items:center;gap:6px;margin:8px;padding:4px;min-height:54px;border-radius:99px;background:light-dark(#fff,#23263a);box-shadow:0 10px 22px -12px #000a;position:relative}.ph .tb em{flex:1;font-style:normal;font-size:14px;text-align:center;color:var(--soft)}.ph .tb.mid{justify-content:space-between;border-radius:22px;padding:4px 8px}
+.ph svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}.ph .gh{min-width:36px;display:grid;place-items:center;color:var(--soft);opacity:.55;font-size:20px}
+#get .hot{position:relative;min-height:46px;min-width:46px;padding:0 14px;margin:0;border:0;border-radius:99px;background:#5753ea;color:#fff;font-weight:600;font-size:15px;justify-content:space-between;gap:10px}#get .tb .hot{padding:0;justify-content:center}
+#get .hot::after{content:"";position:absolute;inset:-3px;border-radius:inherit;border:3px solid #8f8bff;animation:tap 1.8s ease-out infinite;pointer-events:none}
+.ph .mn{position:absolute;z-index:2;width:76%;padding:7px;border-radius:24px;background:light-dark(#fff,#262a40);box-shadow:0 20px 44px -12px #000b;display:grid;gap:2px;font-size:15px}.ph .ln{padding:9px 14px;color:var(--soft);opacity:.75}
+.ph .bl{left:8px;bottom:68px}.ph .br{right:8px;bottom:68px}.ph .bl,.ph .br{max-height:calc(100% - 76px)}.ph .tr{right:8px;top:66px}.ph .cd{left:12%;top:26%}.ph .sh{left:0;right:0;bottom:0;width:auto;border-radius:26px 26px 0 0;padding:10px 10px 14px}
+.ph .mn p{display:flex;align-items:center;gap:12px;margin:0;padding:8px}.ph .mn p img{width:46px;height:46px;border-radius:12px}.ph .mn p b{font-size:16px;font-weight:600}.ph .ah{display:flex;justify-content:space-between;align-items:center}.ph .ah .gh{font-size:15px;padding-left:10px}#get .cd .hot{justify-content:center}
+.ph .sr{display:grid;grid-template-columns:repeat(3,1fr);padding:4px 4px 8px}.ph .sr span:not(.gh){display:grid;justify-items:center;gap:6px;font-size:13px;color:var(--soft)}.ph .sr .gh{width:46px;height:46px;border-radius:50%;background:light-dark(#e3e6f7,#363b58)}.ph .sr i{font-style:normal;font-weight:600;color:var(--ink)}#get .sr .hot{width:46px;padding:0;justify-content:center}
+.ph .hm{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:14px 10px;padding:26px 16px;align-content:start}.ph .hm i{aspect-ratio:1;border-radius:15px;background:light-dark(#cdd4f8,#23273f)}#get .hm .ap{flex-direction:column;gap:4px;padding:0;min-width:0;background:none;color:var(--ink);font-size:13px;border-radius:15px;justify-content:flex-start}.hm .ap img{width:100%;height:auto;border-radius:15px}#get .hm .ap::after{bottom:auto;aspect-ratio:1}
+/* the real thing: short steps up top, because the phone's own menu covers the lower half */
+#get.now{align-items:start}#get.now .pane{border-radius:0 0 36px 36px;padding-top:calc(16px + env(safe-area-inset-top,0px));padding-bottom:14px;max-height:78%}#get.now.tr{align-items:end}#get.now.tr .pane{border-radius:36px 36px 0 0}#get.now .rail,#get.now #getR{display:none}#get.now .pane>.row{position:static;margin:0!important;padding:0;background:none}
+#getL.rl{gap:0;margin:8px 0 10px}#getL.rl li{grid-template-columns:40px minmax(0,1fr) auto;gap:12px;padding:6px 0;min-height:52px;border:0;border-top:1px solid var(--line);border-radius:0;background:none}#getL.rl li:first-child{border-top:0}#getL.rl i{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:light-dark(#e2e5ff,#2b2e4a);color:light-dark(#4b46e0,#c9c7ff)}#getL.rl i svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}#getL.rl i img{width:40px;height:40px;border-radius:12px}#getL.rl b{font-size:17px;font-weight:600;line-height:1.2}#getL.rl small{display:block;font-size:15px;font-weight:400;color:var(--soft);margin-top:2px}
+#getW{display:none;pointer-events:none}.now #getW{display:grid;place-items:center;position:fixed;width:84px;height:84px;border-radius:50%;background:#5753ea;color:#fff;box-shadow:0 0 0 8px #8f8bff66,0 18px 40px -8px #000c;bottom:calc(22px + env(safe-area-inset-bottom,0px));left:calc(50% - 42px)}.now.bl #getW{left:18px}.now.br #getW{left:auto;right:18px}.now.tr #getW{left:auto;right:18px;bottom:auto;top:calc(20px + env(safe-area-inset-top,0px))}#get.now.tl #getW{right:auto;left:14px}#get.now.na #getW{display:none}#getW svg{width:46px;height:46px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+@media(prefers-reduced-motion:no-preference){.ph .mn{animation:mnu .24s cubic-bezier(.23,1,.32,1)}@keyframes mnu{from{opacity:0;transform:translateY(12px)}}#getW{animation:arw 1.1s cubic-bezier(.45,0,.55,1) infinite alternate}@keyframes arw{to{transform:translateY(12px)}}.hm .ap{animation:icn .36s cubic-bezier(.23,1,.32,1)}@keyframes icn{from{opacity:0;transform:scale(.7)}}}
+@media(prefers-reduced-motion:reduce){#get .hot::after{animation:none}}
+@media(max-height:620px){#get .rail{margin-bottom:8px}.ph .bl .ln:last-child,.ph .br .ln:last-child,.ph .tr .ln:last-child,.ph .tr .ln:first-child{display:none}#getL .ph{height:206px}.ph .pg{padding-top:12px}}
+/* sideways phone: words left, practice phone right */
+@media(max-height:480px) and (min-width:480px){#get:not(.now) .pane:has(.pl){display:grid;grid-template-columns:minmax(0,1fr) 270px;column-gap:20px;align-content:start;padding-top:14px}#get .pane:has(.pl) #getR{display:none}#get .pane:has(.pl)>.row{position:static;padding:0;background:none;grid-column:1;align-self:end}#getL.pl{grid-column:2;grid-row:1/9;margin:0}#getL .ph{height:min(240px,72vh)}#getS{grid-column:1;margin:8px 0;width:100%}#get.now .pane{max-height:100%;padding-top:10px;padding-bottom:8px;max-width:none}#getL.rl{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;margin:4px 0}#getL.rl li{border:0;min-height:48px;padding:2px 0}#getL.rl b{font-size:16px}#get.now #getW{width:64px;height:64px;left:calc(50% - 32px)}#get.now.bl #getW{left:18px}#get.now.br #getW{left:auto}#get.now.br .pane>.row{padding-right:90px!important}#get.now.bl .pane>.row{padding-left:90px!important}#get.now.tl .pane{padding-left:90px}#get .pane:has(.pl)>.row{margin:0}}
 /* opened from the Home Screen: keep the first line clear of the iPhone's blurred clock bar */
-@media(display-mode:standalone){.top{padding-top:calc(24px + env(safe-area-inset-top,0px))}}
+@media(display-mode:standalone){.top{padding-top:calc(20px + env(safe-area-inset-top,0px))}}
 </style>
 <script>/* iPhones older than iOS 17.5 don't know light-dark(), so pick the right side for them */
 if(!CSS.supports('color','light-dark(#000,#fff)')){const s=document.querySelector('style'),t=s.textContent,m=matchMedia('(prefers-color-scheme:dark)'),f=()=>{const h=document.documentElement.dataset.theme,i=(h?h==='dark':m.matches)?1:0;s.textContent=t.replace(/light-dark\(([^,()]+),([^,()]+)\)/g,(_,a,b)=>[a,b][i])};f();m.addEventListener('change',f)}</script></head><body class="wait">
 <main class="wrap">
-<div class="top"><b>Ambag</b><span id="status" role="status">Opening your records…</span></div>
+<div class="top" id="top"><b id="here" tabindex="-1">Ambag</b><span id="status" role="status">Opening your records…</span><a id="ask" href="#howto" aria-label="How to use Ambag">?</a></div>
 
 <section id="s-home">
 
@@ -264,6 +341,7 @@ if(!CSS.supports('color','light-dark(#000,#fff)')){const s=document.querySelecto
 <div class="hero" id="hero"><span class="halo"></span><img class="coin dk" src="img/coin.webp" width="1000" height="1000" alt=""><img class="coin lt" src="img/coin-light.webp" width="1000" height="1000" alt=""><canvas id="coin3d" aria-hidden="true"></canvas><div class="hello" id="hello">Your month</div><a class="chipx" id="chip" href="#due" hidden></a><div class="lab" id="heroLab">This month, set aside</div><h1 class="num" id="heroAmt">₱0</h1><div class="left" id="heroLeft"></div></div>
 <div class="stack" id="stackBar" aria-hidden="true"></div>
 <div class="card" id="when" hidden style="margin-top:10px"></div>
+<div class="card" id="tourCard" hidden style="margin-top:10px"></div>
 <div class="tiles" id="agCard"></div>
 <div id="nextDue"></div>
 <div id="ready"></div>
@@ -314,6 +392,11 @@ if(!CSS.supports('color','light-dark(#000,#fff)')){const s=document.querySelecto
 <div id="startEnd"></div>
 </section>
 
+<section id="s-howto" hidden>
+<h2 id="howtoH" tabindex="-1">How to use Ambag</h2><p class="small">Ambag points, you tap. Nothing you try here changes your records.</p>
+<div id="howList"></div>
+</section>
+
 <section id="s-help" hidden>
 <h2 id="helpH" tabindex="-1">What do you need?</h2><p class="small">Tap what happened. See how much you could get and how to get it.</p>
 <div id="helpList"></div>
@@ -342,14 +425,16 @@ if(!CSS.supports('color','light-dark(#000,#fff)')){const s=document.querySelecto
 
 <nav id="nav" aria-label="Sections"></nav>
 
-<div id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="stepQ"><div class="pane">
+<div id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="stepQ"><div class="pane" id="stepPane">
 <div class="row" style="justify-content:space-between;align-items:center;margin:0"><span class="small" id="stepN"></span><button id="stepX" aria-label="Close">Close</button></div>
 <div class="prog"><i id="stepBar"></i></div>
+<div id="stepRail"></div>
 <div id="stepBody"></div>
 <div class="row" style="justify-content:space-between;margin-top:18px"><button id="stepBack">Back</button><button class="go" id="stepNext">Next</button></div>
 </div></div>
 <div id="pop" hidden role="dialog" aria-modal="true" aria-labelledby="popH"><div class="pane" id="popIn"></div></div>
-<div id="get" hidden role="dialog" aria-modal="true" aria-labelledby="getH"><div class="pane"><h2 id="getH" tabindex="-1"></h2><p class="small" id="getP"></p><ol id="getL"></ol><div class="row" style="margin:0;justify-content:space-between"><button id="getX"></button><button class="go" id="getA" hidden></button></div></div></div>
+<div id="tour" hidden><div id="hole"></div><div id="fing"></div><div id="tip" role="dialog" aria-modal="true" aria-label="Tour"></div><p id="tipL" class="vh" role="status"></p></div>
+<div id="get" hidden role="dialog" aria-modal="true" aria-labelledby="getH"><div class="pane"><div id="getR"></div><h2 id="getH" tabindex="-1"></h2><p class="small" id="getP"></p><ol id="getL"></ol><div class="segs" id="getS" aria-hidden="true"></div><div class="row" style="margin:0;justify-content:space-between"><button id="getX"></button><button class="go" id="getA" hidden></button></div></div><span id="getW" aria-hidden="true"></span></div>
 <div id="toast" role="status" hidden><span></span><button id="toastB" hidden></button><button>Undo</button></div>
 
 <script>
@@ -401,7 +486,7 @@ const pic=(i,big)=>`<img class="pic" src="img/${big?'l':'i'}/${/^\w{1,16}$/.test
 const GO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',TAP='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 25V9.5a4 4 0 0 1 8 0V21l10.2 2.3c2.6 .6 4.3 2.9 4.1 5.5l-.7 7.7C39.1 41.500 35.400 45 30.900 45h-5.300c-2.900 0-5.600-1.400-7.300-3.800L10.700 30.500c-1.200-1.800-.8-4.100 .9-5.300 1.500-1.100 3.600-.9 4.900 .5z" fill="#fff" stroke="#10122b" stroke-width="2.4" stroke-linejoin="round"/></svg>';
 const ICON={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',due:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',records:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/>',check:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',guides:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>'};
 const TABS={home:'Home',due:'Due',records:'Records',check:'Check',guides:'Guides'};
-$('nav').innerHTML=Object.entries(TABS).map(([k,v])=>`<a href="#${k}" id="t-${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${v}</a>`).join('');
+$('nav').innerHTML=Object.entries(TABS).map(([k,v])=>`<a href="#${k}" id="t-${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${v}</a>`).join('')+'<button id="up" hidden aria-label="Back to top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.500 11.500 12 5l6.500 6.500"/></svg>Top</button>';
 const U=u=>/^https:\/\//.test(u)?E(u):'#';
 const parse=s=>{const[a,b,c]=s.split('-');const d=new Date(2000,b-1,c);d.setFullYear(+a,b-1,+c);return d};
 const nice=s=>{const d=parse(s);return MON[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear()};
@@ -504,7 +589,7 @@ return o.sort((a,b)=>a.date.localeCompare(b.date))}
 const KEY='ambag-v1';
 const local={mode:'local',read(){const t=localStorage.getItem(KEY);try{return JSON.parse(t)||{}}catch{return{}}},load(cb){let d={};try{d=mend(this.read())}catch{}cb(d);addEventListener('storage',e=>{if(e.key===KEY&&store===this)cb(mend(this.read()))})},
 async put(id,v){const d=this.read();v?d[id]=v:delete d[id];localStorage.setItem(KEY,JSON.stringify(d))}};
-const say=t=>$('status').textContent=t,okMsg=()=>WEB.ok();
+const say=t=>{$('status').textContent=t;$('status').className=/^Saved /.test(t)?'ok':''},okMsg=()=>WEB.ok();
 const OUT='ambag-out',SKIP='ambag-skip',ls=(k,v)=>{try{return v===undefined?localStorage.getItem(k):v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{return null}};
 // A save stays on top of incoming data until the account shows it, so a slow or failed save never makes an entry vanish.
 const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.entries(x).sort((a,b)=>a[0]<b[0]?-1:1)):x);
@@ -528,7 +613,7 @@ if(lost)toast('An unsaved change was dropped. Another device changed the same it
 rows={};paid={};refs={};for(const[k,v]of Object.entries(d)){if(k.startsWith('e-'))rows[k]=v;else if(k.startsWith('paid-'))paid[k.slice(5)]=v;else if(k.startsWith('ref-'))refs[k.slice(4)]=v}
 const raw=d.settings||null,old=raw&&(!raw.years||PF.some(k=>k in raw)||Object.values(raw.chk||{}).some(v=>typeof v==='boolean'));
 S={...DEF,...migrate(raw||{})};if(early&&patch.years){const s=S.years[early.y];if(s){const c=early.ch;if(!('job'in c||'jo'in c)&&mainKey(s)!==early.was){delete c.side;delete c.extra;delete c.biz}patch.years[early.y]=tidy({...s,...c})}}early=null;for(const[k,v]of Object.entries(patch))S[k]=MAPS.includes(k)?{...S[k],...v}:v;const first=!ready;ready=true;
-if(first&&(Object.keys(patch).length||old))save('settings',{...S});patch={};status();years();fill();if(first)findOffer();later();if(!first)return;drawSafe();if($('sheet').hidden){if(!offer&&!S.setup&&!Object.keys(S.years).length){closePop();openSetup();WEB.first()}return}
+if(first&&(Object.keys(patch).length||old))save('settings',{...S});patch={};status();years();fill();if(first)findOffer();later();if(!first)return;setTimeout(()=>offerTour(),700);drawSafe();if($('sheet').hidden){if(!offer&&!S.setup&&!Object.keys(S.years).length){closePop();openSetup();WEB.first()}return}
 // setup was already open: load the saved profile under whatever was changed so far
 readStep();const ch={};for(const k of[...PF,'reg'])if(JSON.stringify(draft[k])!==JSON.stringify(draft.base[k]))ch[k]=draft[k];
 const{yr,dirty}=draft;seed(yr);Object.assign(draft,ch,{dirty});step=Math.min(step,live().length-1);const a=document.activeElement;
@@ -548,7 +633,7 @@ const setYear=(y,o,soft)=>set({years:yearsWith(+y,o)},soft);
 function tick(){if(today()===day)return;const old=day;day=today();now=new Date();Y=now.getFullYear();if(!R)return;if(!touched&&!editing&&$('fDate').value===old)$('fDate').value=day;content();years();draw()}
 setInterval(tick,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});addEventListener('focus',tick);addEventListener('online',()=>setTimeout(retry,3000));setInterval(retry,20000);
 setTimeout(()=>{waited=true;document.body.classList.remove('wait');if(!ready)draw()},4000);
-function open(){store=local;store.load(take);dl=WEB.files;if(dl){$('csv').hidden=false;drawDue()}}
+function open(){store=local;store.load(take);dl=WEB.files;if(dl){$('csv').hidden=false;drawDue();drawTour()}}
 
 // ---- backup, restore, and moving browser records into an account ----
 // Restored text can come from anywhere, so only known fields of the right type are kept.
@@ -559,7 +644,7 @@ function clean(id,v){v=obj(v);if(id.startsWith('e-'))return okDay(v.date)?{type:
 if(id.startsWith('paid-')){const o={amt:amt(v.amt)};if(okDay(v.on))o.on=v.on;if(Array.isArray(v.m))o.m=v.m.filter(x=>Number.isInteger(x)&&x>0&&x<13);return o}
 if(id.startsWith('ref-')){const n=refText(v.n);return n?{n}:null}
 v=migrate(v);const chk={};for(const[k,x]of Object.entries(obj(v.chk)))if(/^\w{1,20}$/.test(k)&&typeof x?.a==='boolean')chk[k]={a:x.a,y:+x.y||Y};
-const o={setup:true,years:mapOf(v.years,cleanYear),start:YM.test(v.start)?v.start:DEF.start,freq:v.freq==='q'?'q':'m',compWh:mapOf(v.compWh,amt),credit:mapOf(v.credit,amt),halves:mapOf(v.halves,x=>x===true),chk};
+const o={setup:true,years:mapOf(v.years,cleanYear),start:YM.test(v.start)?v.start:DEF.start,freq:v.freq==='q'?'q':'m',compWh:mapOf(v.compWh,amt),credit:mapOf(v.credit,amt),halves:mapOf(v.halves,x=>x===true),chk};{const t=[1,2].includes(v.tour)?v.tour:S.tour;if(t)o.tour=t}
 if(v.pen){const p=obj(v.pen);o.pen={};for(const k in PEN)if(k in p)o.pen[k]=k==='mode'?(p.mode==='pay'?'pay':'want'):amt(p[k])}return o}
 const mo=v=>typeof v==='string'&&SM.test(v)&&+v.slice(0,4)<=Y+1?v:'';
 function cleanYear(p){p=obj(p);return tidy({job:JOBS.includes(p.job)?p.job:'none',biz:!!p.biz,side:['no','in','out'].includes(p.side)?p.side:'',extra:amt(p.extra),jo:!!p.jo,low:!!p.low,keep:Array.isArray(p.keep)?['sss','pagibig'].filter(x=>p.keep.includes(x)):[],ex:Array.isArray(p.ex)?p.ex.filter(x=>typeof x==='string'&&/^\w{1,20}$/.test(x)):[],salary:amt(p.salary),monthly:amt(p.monthly),method:['8','osd','item'].includes(p.method)?p.method:'8',costs:amt(p.costs),since:mo(p.since),sideSince:mo(p.sideSince),prior:['yes','no'].includes(p.prior)?p.prior:'',priorPay:p.prior==='yes'?amt(p.priorPay):0})}
@@ -571,7 +656,7 @@ const entries=n=>n+(n===1?' entry':' entries'),count=l=>{const n=l.filter(x=>x[0
 // a few at a time, so a long list never trips the account's limit on calls
 async function putAll(items){for(let i=0;i<items.length;i+=6){const b=items.slice(i,i+6);for(const[id,v]of b){if(id==='settings'){S={...DEF,...(v||{})};years();fill()}save(id,v)}draw();for(let n=0;n<100&&b.some(([id])=>{const t=pend.get(id);return t&&!t.done&&!t.fail});n++)await new Promise(f=>setTimeout(f,100))}years();fill();draw();return items.every(([id])=>{const t=pend.get(id);return!t||t.done})}
 let offer=null,busy=false;
-setTimeout(()=>WEB.bind({isSet,backup,toast,redraw:()=>{if(R)drawMine()},idle:()=>$('sheet').hidden&&$('pop').hidden&&$('get').hidden&&!busy&&!editing&&!touched&&!$('fAmt').value&&!$('fDesc').value&&![...pend.values()].some(t=>!t.done)&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)}));
+setTimeout(()=>WEB.bind({isSet,backup,toast,rail,tour:()=>setTimeout(()=>offerTour(),500),redraw:()=>{if(R)drawMine()},idle:()=>!Q&&$('sheet').hidden&&$('pop').hidden&&$('get').hidden&&!busy&&!editing&&!touched&&!$('fAmt').value&&!$('fDesc').value&&![...pend.values()].some(t=>!t.done)&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)}));
 const findOffer=()=>{};
 
 const canKeep=()=>{try{localStorage.setItem('ambag-t','1');localStorage.removeItem('ambag-t');return true}catch{return false}};
@@ -588,7 +673,7 @@ $('bkFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>
 // swap in new values and offer Undo, which puts the old ones back
 async function swap(items,msg,un){if(busy)return;busy=true;const old=all(),back=items.map(([k])=>[k,old[k]??null]);const ok=await putAll(items);busy=false;toast(ok?msg:"Some changes aren't saved yet. Ambag will keep trying.",()=>{un?.();swap(back,'Put back')})}
 $('bkIn').onclick=async()=>{if(!ready||busy)return;let j=null;try{j=JSON.parse($('bkText').value.trim())}catch{}const l=j?.app==='ambag'?cleanAll(j.data):[];if(!l.length){toast("That isn't an Ambag backup");$('bkText').focus();return}
-box(false);$('bkFile').value='';await swap(l,'Restored '+count(l));$('bkOpen').focus({preventScroll:true})};
+{const s=l.find(([k])=>k==='settings');if(s&&(S.tour||0)>(s[1].tour||0))s[1].tour=S.tour}box(false);$('bkFile').value='';await swap(l,'Restored '+count(l));$('bkOpen').focus({preventScroll:true})};
 $('wipe').onclick=async e=>{const b=e.currentTarget;if(!ready||busy)return;if(b.dataset.sure&&Date.now()-b.dataset.sure<600)return;if(!b.dataset.sure){b.dataset.sure=Date.now();b.textContent='Tap again to erase all';clearTimeout(b.t);b.t=setTimeout(()=>{b.dataset.sure='';b.textContent='Erase my records'},5000);return}
 clearTimeout(b.t);b.dataset.sure='';b.textContent='Erase my records';offer=null;drawSafe();const l=Object.keys(all()).map(k=>[k,null]),loc=store.mode==='cloud'&&ls(SKIP)!==store.uid?ls(KEY):null;if(loc)ls(KEY,null);if(!l.length&&!loc){toast('Nothing to erase');return}await swap(l,'Your records are erased',()=>loc&&ls(KEY,loc))};
 
@@ -640,7 +725,7 @@ let g0=null;$('agCard').innerHTML=L.map((x,i)=>{const hd=x.g!==g0&&L.some(y=>y.g
 +(m.over?`<p class="note" style="margin-top:10px">Above ${P(at('tax',today()).vat)} a year, 8% isn't allowed and VAT applies. Ambag doesn't compute VAT.</p>`:biz(p)&&sales(p)*12>at('tax',today()).vat?`<p class="note" style="margin-top:10px">At this pace you'd pass ${P(at('tax',today()).vat)} in 12 months. VAT may apply now, and 8% wouldn't. Ask your RDO.</p>`:'');
 const who=[JOBN[p.job],biz(p)&&!pays(p)?(p.jo?'Job order or COS':'Freelance or business'):'',{in:'Sideline counted',out:'Sideline not counted'}[side(p)]||'',biz(p)?{8:'8%','osd':'40% deduction','item':'actual expenses'}[p.method]:'',...[['since','from '],['sideSince','sideline from ']].map(([k,l])=>ahead(p[k],Y)?l+MON[p[k].slice(5)-1]+' '+p[k].slice(0,4):moIn(p[k],Y)<12?l+MON[p[k].slice(5)-1]:''),had(p,Y)?'earlier job in '+Y:'',...exList(p).map(x=>x.label)].filter(Boolean);
 $('aboutH').textContent='Your '+Y+' setup';$('aboutLine').textContent=who.join(' · ')||'Not set';
-document.body.classList.toggle('wait',!ready&&!waited&&!failed&&!patch.years);$('sample').hidden=$('sample2').hidden=isSet()||(!ready&&!waited&&!failed);drawMine();drawWhen(p);$('helpLine').textContent=p.job==='gov'&&!biz(p)?'See what Pag-IBIG can give you':'See what SSS and Pag-IBIG can give you';$('helpCard').hidden=!R.helps?.length;drawHelps();$('penCard').hidden=!R.pension||(p.job==='gov'&&!biz(p));drawNext();drawDue();drawRec();drawQuiz();drawPen();drawSafe();const nk=tab==='guides'&&paint.nk?paint.nk:canon(Object.entries(S.chk||{}).filter(x=>/^n_/.test(x[0]))),gk=canon([S.years,Y,nk]);paint.nk=nk;if(gk!==paint.g){paint.g=gk;content()}drawFlows();drawMp()}
+document.body.classList.toggle('wait',!ready&&!waited&&!failed&&!patch.years);$('sample').hidden=$('sample2').hidden=isSet()||(!ready&&!waited&&!failed);drawMine();drawWhen(p);$('helpLine').textContent=p.job==='gov'&&!biz(p)?'See what Pag-IBIG can give you':'See what SSS and Pag-IBIG can give you';$('helpCard').hidden=!R.helps?.length;drawHelps();$('penCard').hidden=!R.pension||(p.job==='gov'&&!biz(p));drawNext();drawDue();drawRec();drawQuiz();drawPen();drawSafe();const nk=tab==='guides'&&paint.nk?paint.nk:canon(Object.entries(S.chk||{}).filter(x=>/^n_/.test(x[0]))),gk=canon([S.years,Y,nk]);paint.nk=nk;if(gk!==paint.g){paint.g=gk;content()}drawFlows();drawMp();drawTour()}
 // BIR RMC 51-2018: a job order worker with one agency, no other income and 250,000 or less a year files no 1701Q
 // 'in any 12-month period' (RMC 51-2018), so a full year at this pay, not only the months earned so far
 const loneJO=p=>p.jo&&biz(p)&&!hasJob(p)&&!abroad(p)&&side(p)!=='in'&&sales(p)*12<=250000;
@@ -724,10 +809,10 @@ $('ready').onclick=e=>{const b=e.target.closest('[data-own]'),x=b&&flows().find(
 // ---- the picture player: one card at a time, over whatever screen it was opened from ----
 const tickAll=(x,v)=>{const c={...(S.chk||{})};x.steps.forEach((_,i)=>{const k=`s_${x.id}_${i}`;v?c[k]={a:true,y:stamp(x)}:delete c[k]});if(x.kind==='num')c['n_'+x.num]={a:v,y:Y};if(x.kind==='acct'){if(v)c[akey(x)]={a:true,y:Y};else delete c[akey(x)]}set({chk:c})};
 const tickOne=(x,i)=>{const last=x.kind==='acct'&&x.steps.every((_,j)=>j===i||tickd(x,j))&&!gotIt(x);if(!tickd(x,i)||last)set({chk:{...(S.chk||{}),[`s_${x.id}_${i}`]:{a:true,y:stamp(x)},...(last?{[akey(x)]:{a:true,y:Y}}:{})}})};
-let W=null,popFrom='',shut=0,after='';
+let W=null,popFrom='',shut=0,after='',selfBack=0;
 // a fast second tap must not land on the next card, and the phone's Back button closes the card, not the page
-addEventListener('click',e=>{if(e.detail&&Date.now()-shut<350){e.preventDefault();e.stopImmediatePropagation()}},true);
-addEventListener('popstate',()=>{closePop(1);if(after){const h=after;after='';location.hash=h}});
+addEventListener('click',e=>{if(e.detail&&Date.now()-shut<350&&!e.target.closest?.('#tour')){e.preventDefault();e.stopImmediatePropagation()}},true);
+addEventListener('popstate',()=>{const own=selfBack||Date.now()-(goTo.t||0)<900;closePop(1);if(after){const h=after;after='';location.hash=h}if(Q&&!own)endTour(false,1)});
 const WK='ambag-walk',ss=v=>{try{return v===undefined?sessionStorage.getItem(WK):v===null?sessionStorage.removeItem(WK):sessionStorage.setItem(WK,v)}catch{return null}};
 function openPop(){if($('pop').hidden){popFrom=mark(document.activeElement);document.querySelector('main').inert=$('nav').inert=true;$('pop').hidden=false;shut=Date.now();try{if(!history.state?.pop)history.pushState({pop:1},'')}catch{}}}
 function closePop(back){if($('pop').hidden)return;shut=Date.now();if(back!==1&&history.state?.pop)history.back();$('pop').hidden=true;$('popIn').innerHTML='';W=null;ss(null);document.querySelector('main').inert=$('nav').inert=false;const o=popFrom?[...document.querySelectorAll(popFrom)].find(x=>x.getClientRects().length):null;o?.focus({preventScroll:true})}
@@ -836,10 +921,10 @@ const STEPS=[
 const acctQ=()=>accts(draft).filter(x=>!numsFor(draft).length||holds(x,draft.nums||[]));
 const live=()=>STEPS.filter(s=>!s.skip?.());
 const FLD=[['dSal','salary'],['dMon','monthly'],['dExt','extra'],['dCost','costs'],['dPrior','priorPay']],seed=y=>{const c=()=>({...JSON.parse(JSON.stringify(prof(y))),reg:S.chk?.pwd?.a,...(isSet()?{}:{job:'',biz:false,salary:'',monthly:''})});draft={...c(),yr:y,base:c()};{const L=(R.flows||[]).filter(x=>x.kind==='num'&&has(x.num)!==undefined);if(L.length)draft.nums=[...new Set(L.filter(x=>has(x.num)).map(x=>x.num))];const K=(R.flows||[]).filter(x=>x.kind==='acct'),d=K.filter(fdone);if(d.length||K.some(x=>gotIt(x)!==undefined&&x.id!=='biracct'))draft.accts=d.map(x=>x.id)}draft.side=side(draft)};
-function openSetup(yr){if(!R)return;$('toast').hidden=true;yr=+yr||Y;if($('sheet').hidden)opener=mark(document.activeElement);document.querySelector('main').inert=$('nav').inert=true;seed(yr);step=0;$('sheet').hidden=false;drawStep();$('stepNext').focus()}
+function openSetup(yr){if(!R)return;if(Q){tourHush();tourOut()}if(!isSet())newbie=true;$('toast').hidden=true;yr=+yr||Y;if($('sheet').hidden)opener=mark(document.activeElement);document.querySelector('main').inert=$('nav').inert=true;seed(yr);step=0;$('sheet').hidden=false;drawStep();$('stepNext').focus()}
 function readStep(){for(const[i,k]of FLD)if($(i)){const s=$(i).value.trim(),v=s===''?'':N(s);if(v!==draft[k]&&N(v)!==N(draft[k]))draft.dirty=true;draft[k]=v}}
-function closeSetup(){$('sheet').hidden=true;document.querySelector('main').inert=$('nav').inert=false;const o=opener&&document.querySelector(opener);(o&&o.getClientRects().length?o:$('editMe')).focus({preventScroll:true})}
-function drawStep(){const L=live(),s=L[step];$('stepN').textContent=`Step ${step+1} of ${L.length} · ${draft.yr}`;$('stepBar').style.width=(step+1)/L.length*100+'%';
+function closeSetup(){$('sheet').hidden=true;document.querySelector('main').inert=$('nav').inert=false;const o=opener&&document.querySelector(opener);(o&&o.getClientRects().length?o:$('editMe')).focus({preventScroll:true});setTimeout(()=>offerTour(),500)}
+function drawStep(){const L=live(),s=L[step];$('stepN').textContent=`Step ${step+1} of ${L.length} · ${draft.yr}`;$('stepBar').style.width=(step+1)/L.length*100+'%';$('stepRail').innerHTML=step||isSet()?'':rail('Your details');$('stepPane').scrollTop=drawStep.n===step?$('stepPane').scrollTop:0;drawStep.n=step;
 $('stepBody').innerHTML=`<p class="q" id="stepQ" tabindex="-1">${s.q}</p><p class="small">${s.hint}</p>${s.draw()}`;$('stepBack').style.visibility=step?'visible':'hidden';$('stepNext').textContent=step===L.length-1?(draft.nums&&numsFor(draft).some(x=>!draft.nums.includes(x.num))?'Get my numbers':'See my amounts'):'Next';$('stepNext').disabled=!s.ok()}
 $('stepBody').oninput=()=>{readStep();$('stepNext').disabled=!live()[step].ok()};
 $('stepBody').onclick=e=>{const b=e.target.closest('button');if(!b)return;readStep();const d=b.dataset;if('bk'in d){closeSetup();location.hash='home';setTimeout(()=>{$('safe').open=true;box(true);$('safe').scrollIntoView({block:'center'});$('bkText').focus({preventScroll:true})},60);return}const was0=[pays(draft),!!draft.biz],mk=mainKey(draft);if(d.since){const[k,v]=d.since.split('|');draft[k]=v}if(d.prior)draft.prior=d.prior;
@@ -855,7 +940,7 @@ for(const[,k]of FLD)if(draft[k]==='')draft[k]=draft.base[k]=N(draft.base[k]);dra
 if(!ready)early={y:draft.yr,was:mainKey(draft.base),ch:Object.fromEntries(PF.filter(k=>JSON.stringify(draft[k])!==JSON.stringify(draft.base[k])).map(k=>[k,draft[k]]))};const o={setup:true,years:yearsWith(draft.yr,p)};if(draft.ex.includes('pwd')&&draft.reg!==undefined)o.chk={...S.chk,pwd:{a:draft.reg,y:Y}};let go='home';if(draft.nums){o.chk={...(o.chk||S.chk||{})};const L=numsFor(draft);for(const x of L)o.chk['n_'+x.num]={a:draft.nums.includes(x.num),y:Y};if(L.some(x=>!draft.nums.includes(x.num)))go='start'}if(draft.accts){o.chk={...(o.chk||S.chk||{})};for(const x of acctQ())if(draft.accts.includes(x.id)!==!!fdone(x)||gotIt(x)===undefined)o.chk[akey(x)]={a:draft.accts.includes(x.id),y:Y}}set(o);years();const fromBir=opener.includes('data-setup');closeSetup();if(!fromBir||go==='start')location.hash=go};
 $('stepBack').onclick=()=>{readStep();if(step){step--;drawStep();$('stepQ').focus({preventScroll:true})}};
 $('stepX').onclick=()=>{closeSetup();if(!S.setup)set({setup:true})};
-document.onkeydown=e=>{if(!$('pop').hidden){if(e.key==='Escape')closePop();if(W&&/^Arrow(Left|Right)$/.test(e.key)){stepWalk(e.key==='ArrowRight'?1:-1);document.querySelector('#popIn .cardx')?.classList.remove('nx','pv')}return}if(e.key==='Escape'&&!$('sheet').hidden)$('stepX').click()};
+document.onkeydown=e=>{if(Q){if(e.key==='Escape')endTour();return}if(!$('pop').hidden){if(e.key==='Escape')closePop();if(W&&/^Arrow(Left|Right)$/.test(e.key)){stepWalk(e.key==='ArrowRight'?1:-1);document.querySelector('#popIn .cardx')?.classList.remove('nx','pv')}return}if(e.key==='Escape'&&!$('sheet').hidden)$('stepX').click()};
 $('when').onclick=e=>{const b=e.target.closest('[data-since],[data-prior]');if(!b||!ready)return;const[k,v]=b.dataset.prior?['prior',b.dataset.prior]:b.dataset.since.split('|');setYear(Y,{[k]:v});toast(k!=='prior'&&moIn(v,Y)<12?`Saved. ${Y} tax now counts ${span(moIn(v,Y))}`:'Saved',()=>setYear(Y,{[k]:''}));
 // the card was redrawn as the next question, or is gone: don't drop keyboard users back at the top
 if($('when').hidden||document.activeElement===document.body)($('when').hidden?[...document.querySelectorAll('#agCard .tile')].pop():$('when').querySelector('h3'))?.focus({preventScroll:true})};
@@ -990,15 +1075,95 @@ const calKey=()=>{const up=dues().filter(d=>d.date>=today()&&!paid[d.id]).map(d=
 function openCal(u,gap){openPop();$('popIn').className='pane full';$('popIn').style=G('SSS');$('popIn').innerHTML=ptop('','Deadlines in your calendar')+`<div class="cardx nx"><div class="stage">${pic('calendar',1)}</div><h2 id="popH" tabindex="-1">Add them to Calendar</h2><p class="d">Tap Subscribe when it asks.</p>${note(['warn','See Remove Alerts? Turn it off, or you get no reminders.'],'warn')}${gap.length?note(['calendar',`Your ${gap.join(', ')} setup was different. See its last dates in Due.`]):''}${note(['tool','Changed your setup later? Delete this calendar, then add it again.'])}</div><div class="pfoot"><button class="txt" id="calCopy">Nothing opened? Copy the link</button><div class="row"><button data-x>Close</button><a class="btn go" href="${E(u.replace(/^https?:/,'webcal:'))}">Open Calendar</a></div></div>`;$('popH').focus({preventScroll:true});
 $('calCopy').onclick=async()=>{try{await navigator.clipboard.writeText(u);$('calCopy').textContent='Copied. In Calendar: Calendars, Add Calendar, Add Subscription Calendar.'}catch{$('calCopy').textContent=u}}}
 $('ics').onclick=()=>{const c=typeof WEB!=='undefined'&&calKey(),u=c&&WEB.cal?.(c.key);if(u){openCal(u,c.gap);return}const z=s=>s.replace(/-/g,''),st=new Date().toISOString().replace(/[-:]|\.\d+/g,'');give('ambag-deadlines.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Ambag//EN',...dues().filter(d=>!paid[d.id]).flatMap(d=>['BEGIN:VEVENT','UID:'+d.id+'@ambag','DTSTAMP:'+st,'DTSTART;VALUE=DATE:'+z(d.date),'SUMMARY:'+d.name+' due','DESCRIPTION:'+d.what.replace(/,/g,'\\,'),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+d.name+' due','TRIGGER:-PT63H','END:VALARM','END:VEVENT']),'END:VCALENDAR',''].join('\r\n'))};
+// ---- where you are: the header names the screen and the part of it on show, and Top appears once you are deep in it ----
+const NAME={home:'Home',due:'Deadlines',records:'Records',check:'Am I set?',guides:'Guides',pension:'SSS pension planner',mp2:'MP2 savings planner',start:'Start from zero',help:'What do you need?',howto:'How to use Ambag'};
+const sec=()=>document.querySelector('main>section:not([hidden])'),spot=()=>sec()?.id.slice(2)||'home',still0=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+function where(){const s=sec(),k=spot(),y=scrollY,b=$('top').getBoundingClientRect().bottom;let sub='';
+if(s&&y>8){const h=s.querySelector('h2');for(const e of s.querySelectorAll('h2,.grp,.evh,details[open]>summary h3,#bir .card>h3')){if(e===h||!e.getClientRects().length)continue;if(e.getBoundingClientRect().top>b+4)break;const d=e.closest('details');if(!d||d.getBoundingClientRect().bottom>b)sub=e.textContent}
+if(k==='home'){sub='';for(const c of s.children){if(!c.getClientRects().length||c.tagName==='P')continue;if(c.getBoundingClientRect().top>b+4)break;sub=c.id==='agCard'?[...c.querySelectorAll('.grp')].filter(x=>x.getBoundingClientRect().top<=b+4).pop()?.textContent||'This month':c.id==='hero'||c.id==='stackBar'?'':c.querySelector('.grp,h3')?.textContent||sub}}
+if(!sub&&k==='records'&&hasBiz())sub={log:'Income log',bir:'BIR figures',cmp:'8% or graduated'}[view]}
+const t=y>8?E(NAME[k])+(sub?`<small>${E(sub)}</small>`:''):'Ambag';if(where.t!==t)$('here').innerHTML=where.t=t;$('top').classList.toggle('stuck',y>8);$('up').hidden=y<innerHeight*.8}
+document.addEventListener('scroll',e=>{const t=e.target;if(t===document){if(!where.r)where.r=requestAnimationFrame(()=>{where.r=0;where();if(Q&&!Q.busy)place()})}else if(t.matches?.('#pop .pane,#sheet .pane'))t.toggleAttribute('data-sc',t.scrollTop>4)},{capture:true,passive:true});
+$('up').onclick=()=>{scrollTo({top:0,behavior:still0()?'auto':'smooth'});$('here').focus({preventScroll:true})};
+// ---- how to use Ambag: a tap-along tour over the real screens ----
+// Every tap is caught by the tour, never by the button under it, so nothing can be saved, sent or changed while it runs.
+let Q=null;const web=typeof WEB!=='undefined'?WEB:null,nap=ms=>new Promise(f=>setTimeout(f,ms)),did=new Set();
+const rail=now=>{const L=web?.phone?['Open the link','Home Screen','Your details','Quick tour']:['Open Ambag','Your details','Quick tour'],n=L.indexOf(now);return`<ol class="rail" aria-label="Getting started">${L.map((t,i)=>{const f=i<n&&(t!=='Home Screen'||web.app);return`<li class="${f?'f':i===n?'n':''}"${i===n?' aria-current="step"':''}><i>${f?'✓':i+1}</i>${t}</li>`}).join('')}</ol>`};
+const lock=on=>{const up=i=>!!$(i)&&!$(i).hidden,g=on||up('get');document.querySelector('main').inert=$('nav').inert=g||up('sheet')||up('pop');$('pop').inert=$('sheet').inert=g};
+// selfBack: a step back in history that the app takes itself. Any other step back is the person's, and ends the tour
+const goTo=h=>{if(spot()===h)return;try{history.replaceState(history.state,'','#'+h)}catch{if(location.hash!=='#'+h){goTo.t=Date.now();if(Q)Q.h=false;location.hash=h}}route()};
+const backed=async f=>{selfBack=1;const w=new Promise(f=>addEventListener('popstate',f,{once:true}));try{f();await Promise.race([w,nap(500)]);await nap(60)}catch{}selfBack=0};
+const popOff=async()=>{if($('pop').hidden)return;history.state?.pop?await backed(()=>closePop()):closePop()};
+// the tour has its own place in history, so Back ends it and stays in Ambag. It is taken away again when the tour ends
+let going=null;
+const tourIn=async()=>{if(going)await going;try{if(!history.state?.tour){history.scrollRestoration='manual';history.pushState({tour:1},'')}}catch{}};
+const tourOut=()=>going??=(async()=>{await 0;const at=location.hash;try{if(history.state?.tour){await backed(()=>history.back());history.replaceState(history.state,'',at||location.pathname+location.search)}history.scrollRestoration='auto'}catch{}going=null})();
+// the steps of each tour, fitted to this person. on: screen, at: the real button, pop: which card of the guide is open, ok: practice only
+function tourL(k){const p=prof(Y),own=ownPay(p),bz=hasBiz(),D=s=>document.querySelector(s),card=()=>[...document.querySelectorAll('#dues>.due')].find(c=>c.querySelector('[data-walk]')),nil=$('heroAmt').textContent===P(0),few=p.job==='gov'&&!biz(p),dw=card()?.querySelector('[data-walk]').dataset.walk;
+const ag=[...document.querySelectorAll('#agCard .tile')].map(a=>a.dataset.open).find(a=>$('g-'+a)?.querySelector('[data-walk]')),w=dw||(ag&&$('g-'+ag).querySelector('[data-walk]').dataset.walk),x=walks().find(f=>f.id===w),n0=x?.ready?.length||x?.heads?-1:0;
+const T=(k,on,h,d,o)=>({on,c:NAME[on],nav:1,at:()=>$('t-'+k),h,d,...o}),I=(on,at,h,d,o)=>({on,c:NAME[on],at:typeof at==='string'?()=>D(at):at,h,d,...o});
+const G=on=>[I(on,'#popIn [data-nx]','Tap the bright button',"One picture, one step at a time.",{c:'Guide',pop:n0}),I(on,'#popIn .ptop [data-x]','Tap Close to go back','Your place stays saved as you tick steps.',{c:'Guide',pop:n0+1})];
+const how=I('due',()=>card()?.querySelector('[data-walk]'),'Tap Show me how','Pictures walk you through each payment.'),paid1=I('due',()=>card()?.querySelector('[data-pay]'),'Paid it? Tap Mark done','Do this after you really pay.',{ok:'Done. It leaves your list'});
+const edit=I('home','#editMe','New job or pay? Tap Edit','Every amount updates by itself.',{ok:'Your questions open again'});
+let L=[];
+if(k==='all'){const due=own&&dw;L=[I('home','#heroAmt',!isSet()?'Sample amount for now':nil?own?'You pay nothing this month':hasJob(p)?'Nothing comes off your pay':'Your month in one number':own?'Set this much aside':hasJob(p)?'This comes off your pay':'Your month in one number',!isSet()?'Add your income to see yours. Tap it.':nil&&p.job==='kasam'?'Your employer pays all of it. Tap it.':nil?'It changes when your income does. Tap it.':own?'One total for the month. Tap it.':hasJob(p)?'Your employer pays it for you. Tap it.':'It changes when your income does. Tap it.'),
+...(due?[T('due','home','Tap Due','Every deadline is in there.'),how,...G('due'),paid1]:ag?[I('home',()=>D(`#agCard [data-open="${ag}"]`),`Tap ${ag}`,'Each card opens its guides.'),I('guides',()=>$('g-'+ag)?.querySelector('[data-walk]'),'Tap a guide','Pictures, not long text.',{open:'g-'+ag}),...G('guides')]:[]),
+...(bz?[T('records',due?'due':ag?'guides':'home','Tap Records','Sales, expenses and BIR figures.'),I('records','#fGo','Type a sale, then tap Add','Ambag works out the tax.',{view:'log',ok:'Saved in your log'})]:[])];
+const last=()=>L.at(-1).on;L.push(T('check',last(),'Tap Check',myQ().length?'Yes or no questions find what you missed.':'It shows if anything is missing.'));if(L.some(s=>s.on==='guides'))L.push(T('home','check','Tap Home','This month is always here.'));else L.push(T('guides','check','Tap Guides','Every how-to, and who may pay nothing.'),T('home','guides','Tap Home','This month is always here.'));
+L.push(edit,I('home','#ask','Forgot something? Tap this','All the how-tos live here.'))}
+if(k==='pay'&&dw)L=[T('due','home','Tap Due','Every deadline is in there.'),how,...G('due'),I('due',()=>card()?.querySelector('[data-went]'),'Tap this to pay',"It opens the agency's own site.",{ok:'The real site opens here'}),paid1,I('due',()=>card()?.querySelector('[data-ref]'),'Keep your receipt number','Paste it here so you never lose it.',{ok:'It stays on this card'})];
+if(k==='remind'&&!$('ics').hidden)L=[T('due','home','Tap Due','Every deadline is in there.'),I('due','#ics','Tap to save your deadlines','Your calendar reminds you before each one.',{ok:web?.ios?'Your calendar opens here':'A file saves. Open it'})];
+if(k==='log'&&bz)L=[T('records','home','Tap Records','Sales, expenses and BIR figures.'),I('records','#fAmt','Type what you earned','Add the date and client too.',{view:'log',ok:'Type it here'}),I('records','#fGo','Tap Add','Ambag works out the tax.',{view:'log',ok:'Saved in your log'}),I('records','#bizRec [data-v=bir]','Filing? Tap BIR figures','The numbers to copy into each form.',{view:'log'}),I('records','#bizRec [data-v=cmp]','Tap 8% or graduated','See which one costs you less.',{view:'bir'}),I('records','#compare','Shortest bar wins','Tap it to finish.',{view:'cmp'})];
+if(k==='check'&&myQ().length)L=[T('check','home','Tap Check','Yes or no questions find what you missed.'),I('check',()=>D('#quiz .yn .go')||D('#quiz [data-redo]'),D('#quiz .yn .go')?'Answer yes or no':'Tap Answer again any time','Ambag lists what to fix, with guides.',{ok:'Your score shows up here'})];
+if(k==='you')L=[T('home','howto','Tap Home','Your setup is near the bottom.'),edit];
+if(k==='backup')L=[T('home','howto','Tap Home','Backups are at the very bottom.'),I('home','#safe>summary','Tap Privacy and backup','Copies and restoring are in here.'),I('home','#bkGo','Tap Back up','Keep the copy somewhere private.',{open:'safe',ok:'Your backup is ready'}),I('home','#bkOpen','New phone? Tap Restore','Paste your backup and it all returns.',{open:'safe',ok:'Paste your backup here'})];
+if(k==='plan'&&!$('penCard').hidden)L=[T('home','howto','Tap Home','The planner is on this screen.'),I('home','#penCard a','Tap the pension planner','See what to pay for your pension.'),I('pension','#penMode','Pick what you know','A pension you want, or what you can pay.',{ok:'Your answer shows below'})];
+if(k==='help'&&!$('helpCard').hidden)L=[T('home','howto','Tap Home','Help is on this screen.'),I('home','#helpCard a','Tap this card',few?'Loans, savings, a death in the family.':'Sick, a baby, a loan and more.'),I('help','#helpList .ev','Tap what happened','See how much, and how to get it.',{ok:'The steps open here'})];
+if(k!=='all'&&L[0])L[0].on='howto',L[0].c=NAME.howto;return{L,w}}
+const HOWS=[['all','phone','Quick tour','The whole app'],['get','house','Put Ambag on your Home Screen','Opens like a real app'],['pay','pay','Pay a deadline','From Due to receipt'],['remind','calendar','Get reminders','In your own calendar'],['log','receipt','Log your income','And see your BIR figures'],['check','check',"See if you're set",'Yes or no questions'],['you','person','Change your job or pay','Every amount updates'],['help','baby','Sick, a baby or a loan','What you could get'],['plan','grow','Plan your pension','What to pay each month'],['backup','lock','Back up your records','And move to a new phone']];
+function drawTour(){if(!R)return;const c=$('tourCard');c.hidden=!(ready&&!Q&&S.tour===1&&(S.setup||isSet()));if(!c.hidden&&!c.firstChild)c.innerHTML='<h3>See how Ambag works</h3><p class="small" style="margin:4px 0 0">You tap along. About a minute.</p><div class="row"><button class="go" data-tour="all">Start</button><button id="tourNo">Hide</button></div>';
+if(spot()==='howto'){const h=HOWS.map(([k,i,t,d])=>{const n=k==='get'?0:tourL(k).L.length;return k==='get'?web?.phone&&!web.app?[k,i,t,d]:0:n?[k,i,k==='help'&&prof(Y).job==='gov'&&!biz(prof(Y))?'A loan or a death':t,`${d} · ${n} taps`]:0}).filter(Boolean).map(([k,i,t,d])=>`<button class="fr${did.has(k)?' dn':''}" data-tour="${k}">${pic(i)}<span><h3>${t}</h3><span class="small">${did.has(k)?'✓ Done · ':''}${d}</span></span>${GO}</button>`).join('');if(drawTour.h!==h)$('howList').innerHTML=drawTour.h=h}
+if(Q&&!Q.busy)requestAnimationFrame(()=>place())}
+const tipRow=(x,n,b)=>`<div class="row"><button id="tipX">${x}</button><span style="display:flex;gap:8px">${b?'<button id="tipB">Back</button>':''}<button class="go" id="tipN">${n}</button></span></div>`;
+function tourSay(o){Q={mid:1,L:[],i:-1,x:o.x,n:o.n,z:o.z||o.x,t:Date.now()};tourIn();$('toast').hidden=true;const t=$('tip');t.className='mid';t.style='';t.innerHTML=`${o.rail||''}${pic(o.i,1)}<h2 id="tipH" tabindex="-1" aria-describedby="tipD">${o.h}</h2><p id="tipD">${o.d}</p><div class="row"><button id="tipX">${o.no}</button><button class="go" id="tipN">${o.yes}</button></div>`;$('tour').className='mid';$('tour').hidden=false;lock(true);$('tipH').focus({preventScroll:true})}
+const tourHush=()=>{Q=null;shut=Date.now();$('tour').hidden=true;$('tour').className='';lock(false)};
+// once for everybody: after the first setup, or the next time someone who already uses Ambag opens it
+let newbie=false;
+function offerTour(){const a=document.activeElement,fresh=newbie&&isSet(),t1=()=>{if(S.tour!==2)set({tour:1})};if(Q||!R||!ready||S.tour||!(S.setup||isSet())||offer||busy||editing||$('s-home').hidden||['sheet','pop','get'].some(i=>$(i)&&!$(i).hidden)||/^(INPUT|TEXTAREA|SELECT)$/.test(a?.tagName))return;if(!$('toast').hidden&&(undo||!$('toastB').hidden)){clearTimeout(offerTour.t);offerTour.t=setTimeout(()=>offerTour(),1200);return}
+tourSay({i:'phone',rail:fresh?rail('Quick tour'):'',h:fresh?"You're set. Try a quick tour":newbie?'Try a quick tour':'New: a tour of Ambag',d:newbie?'Tap along for a minute. Nothing you try is saved.':'A lot changed. Tap along for a minute.',no:'Not now',yes:'Show me',x:()=>{tourHush();tourOut();t1();$('here').focus({preventScroll:true})},n:()=>{tourHush();startTour('all')}})}
+function startTour(k){if(!R||Q)return;if(k==='get'){web?.show();return}if(!ready&&!failed){toast('Still opening your records. Try again soon.');return}const{L,w}=tourL(k);if(!L.length)return;$('toast').hidden=true;Q={k,L,w,i:-1,busy:true,opened:[]};$('tip').className='';$('tip').style='';$('tour').className='off';$('tour').hidden=false;const q=Q;if(k==='all'&&!S.tour)set({tour:1});drawTour();tourIn().then(()=>{if(Q===q){q.h=!!history.state?.tour;tourTo(0)}})}
+async function tourTo(i,dir=1){const q=Q;if(!q)return;if(i>=q.L.length)return endTour(true);if(i<0)i=0,dir=1;q.busy=true;const s=q.L[i],was=q.L[q.i],T=$('tour'),cut=!was||(was.pop??null)!==(s.pop??null)||(was.on!==s.on&&!s.nav);
+T.classList.add(cut?'off':'sw');await nap(still0()?0:140);if(Q!==q)return;if(s.pop===undefined)await popOff();if(Q!==q)return;if(q.h&&!history.state?.tour&&!history.state?.pop)return endTour();goTo(s.on);if(s.view&&view!==s.view){q.view??=view;view=s.view;drawRec()}
+if(s.open){const d=$(s.open);if(d&&!d.open){d.open=true;q.opened.push(d)}}
+if(s.pop!==undefined){const up=$('pop').hidden;if(up||W?.x.id!==q.w||W.n!==s.pop){openWalk(q.w,s.pop);await nap(still0()?30:up?360:290)}}if(Q!==q)return;lock(true);
+q.i=i;if(!s.at()?.getClientRects().length)return tourTo(i+dir,dir);const n=q.L.length;
+$('tip').innerHTML=`<div class="segs" aria-hidden="true">${q.L.map((_,j)=>`<i class="${j<i?'f':j===i?'n':''}"></i>`).join('')}</div><span id="tipP">${i+1} of ${n} · ${E(s.c)}</span><h2 id="tipH" tabindex="-1" aria-describedby="tipP tipD">${E(s.h)}</h2><p id="tipD">${E(s.d)}</p>${tipRow('Stop','Next',i)}`;
+$('tipL').textContent='';T.className=cut?'off':'mv sw';place(1);await nap(cut?30:still0()?0:200);if(Q!==q)return;T.className=cut?'':'mv';$('tipH').focus({preventScroll:true});q.t=Date.now();q.busy=false;place()}
+// light the real button and put the card where there is room for it
+function place(roll){const q=Q,s=q?.L[q.i];if(!s)return;const el=s.at();if(!el?.getClientRects().length)return;const t=$('tip'),h=$('hole').style,f=$('fing').style,vw=document.documentElement.clientWidth,vh=innerHeight,pop=s.pop!==undefined,bar=el.closest('nav,#top'),th=t.offsetHeight,tw=t.offsetWidth;
+const A=pop||bar?0:$('top').getBoundingClientRect().bottom,B=pop||bar?vh:$('nav').getBoundingClientRect().top;
+if(roll&&!bar){if(pop)el.scrollIntoView({block:'nearest'});else{const r=el.getBoundingClientRect(),want=A+Math.max(12,(B-A-Math.min(r.height,B-A)-th-26)/2);scrollBy({top:r.top-want,behavior:'instant'});where()}}
+let r=el.getBoundingClientRect();if(el.id==='heroAmt'){const o=document.createRange();o.selectNodeContents(el);r=o.getBoundingClientRect()}const g=bar&&bar.id==='nav'?2:7,x1=Math.max(4,r.left-g),x2=Math.min(vw-4,r.right+g),y1=Math.max(A+3,r.top-g),y2=Math.max(y1+30,Math.min(B-3,r.bottom+g)),w=x2-x1,H=y2-y1,rad=parseFloat(getComputedStyle(el).borderTopLeftRadius)||14;
+h.left=x1+'px';h.top=y1+'px';h.width=w+'px';h.height=H+'px';h.borderRadius=Math.min(rad+g,H/2)+'px';f.left=Math.min(vw-42,x2-Math.min(44,w*.34))+'px';f.top=y1+H*.62+'px';
+const lx=Math.max(12,Math.min(vw-12-tw,(x1+x2)/2-tw/2)),dn=vh-8-y2-18>=th,upp=y1-18-8>=th;t.className=dn?'up':upp?'dn':'dock';t.style.left=lx+'px';t.style.top=(dn?y2+18:upp?y1-18-th:vh-y2>y1?vh-8-th:8)+'px';t.style.setProperty('--ax',Math.max(28,Math.min(tw-28,(x1+x2)/2-lx))+'px')}
+async function tourTap(){const q=Q;if(!q||q.busy||Date.now()-q.t<220)return;const s=q.L[q.i];if(s.ok){q.busy=true;$('tour').classList.add('yes');$('tipH').textContent=s.ok;$('tipD').textContent='Just practice. Nothing was saved.';$('tipL').textContent=s.ok+'. Just practice. Nothing was saved.';place();await nap(1500);if(Q!==q)return;$('tour').classList.remove('yes')}tourTo(q.i+1)}
+async function endTour(done,back){const q=Q;if(!q)return;if(q.mid){q.z();return}tourHush();drawTour();await popOff();if(Q)return;lock(false);for(const d of q.opened)d.open=false;if(q.view!=null){view=q.view;drawRec()}
+if(q.k==='all'){if(!done){tourOut();$('here').focus({preventScroll:true});return}set({tour:2});goTo('home');scrollTo(0,0);did.add('all');const g=web?.phone&&!web.app,bye=()=>{tourHush();tourOut();$('here').focus({preventScroll:true})};
+tourSay({i:'check',h:"That's the whole app",d:g?'Last thing: put Ambag on your Home Screen.':'Tap ? up top to see any part again.',no:g?'Not now':'More how-tos',yes:g?'Show me':'Done',z:bye,x:g?bye:()=>{tourHush();goTo('howto');tourOut();$('howtoH').focus({preventScroll:true})},n:g?()=>{tourHush();tourOut();web.show()}:bye});return}
+if(done)did.add(q.k);goTo('howto');tourOut();drawTour();document.querySelector(`#howList [data-tour="${q.k}"]`)?.focus()}
+$('tour').onclick=e=>{const q=Q,b=e.target.closest('button')?.id;if(!q)return;if(q.mid&&Date.now()-q.t<400)return;if(b==='tipX')return q.mid?q.x():endTour();if(b==='tipN')return q.mid?q.n():tourTap();if(b==='tipB')return q.busy||tourTo(q.i-1,-1);if(q.mid||q.busy||e.target.closest('#tip'))return;
+const r=$('hole').getBoundingClientRect();if(e.clientX>r.left-12&&e.clientX<r.right+12&&e.clientY>r.top-12&&e.clientY<r.bottom+12)return tourTap();$('tour').classList.remove('no');void $('tour').offsetWidth;$('tour').classList.add('no')};
+$('fing').innerHTML=TAP;addEventListener('resize',()=>{where();if(Q&&!Q.busy)place(1)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tour]');if(b)startTour(b.dataset.tour);if(e.target.id==='tourNo'){set({tour:2});$('here').focus({preventScroll:true});toast('Tap ? up top to see it again')}});
 const OLD={deadlines:'due',income:'records',bir:'records',compare:'records',pay:'guides',rates:'guides'};
-function route(){let h=location.hash.slice(1);if(OLD[h]){if(h==='bir')view='bir';if(h==='compare')view='cmp';h=OLD[h]}tab=TABS[h]?h:'home';const pen=h==='pension'&&!!R?.pension,mp=h==='mp2'&&!!R?.mp2,st=h==='start'&&!!R?.flows,hp=h==='help'&&!!R?.helps?.length;
-for(const k in TABS){$('s-'+k).hidden=k!==tab;$('t-'+k).classList.toggle('on',k===tab);k===tab?$('t-'+k).setAttribute('aria-current','page'):$('t-'+k).removeAttribute('aria-current')}$('s-pension').hidden=!pen;$('s-mp2').hidden=!mp;$('s-start').hidden=!st;$('s-help').hidden=!hp;if(pen||mp||st||hp)$('s-home').hidden=true;if(R)drawRec();scrollTo(0,0)}
-addEventListener('hashchange',route);
+function route(){let h=location.hash.slice(1);if(OLD[h]){if(h==='bir')view='bir';if(h==='compare')view='cmp';h=OLD[h]}tab=TABS[h]?h:'home';const pen=h==='pension'&&!!R?.pension,mp=h==='mp2'&&!!R?.mp2,st=h==='start'&&!!R?.flows,hp=h==='help'&&!!R?.helps?.length,hw=h==='howto';
+for(const k in TABS){$('s-'+k).hidden=k!==tab;$('t-'+k).classList.toggle('on',k===tab);k===tab?$('t-'+k).setAttribute('aria-current','page'):$('t-'+k).removeAttribute('aria-current')}$('s-pension').hidden=!pen;$('s-mp2').hidden=!mp;$('s-start').hidden=!st;$('s-help').hidden=!hp;$('s-howto').hidden=!hw;if(pen||mp||st||hp||hw)$('s-home').hidden=true;if(R){drawRec();if(hw)drawTour()}scrollTo(0,0);where();if(Q&&!Q.busy)endTour();else if(tab==='home')setTimeout(()=>offerTour(),500)}
+addEventListener('hashchange',()=>{if(selfBack||Date.now()-(goTo.t||0)<900)return;if(Q)endTour(false,1);route()});
 const F=['fType','fDate','fDesc','fAmt','fWh'];
 async function rates(){const K='ambag-rates';let d=null;try{const r=await fetch('rates.json',{cache:'no-cache'});if(r.ok)d=await r.json();if(!valid(d))d=null}catch{d=null}
 if(d)try{localStorage.setItem(K,JSON.stringify(d))}catch{}else try{d=JSON.parse(localStorage.getItem(K));if(!valid(d))d=null}catch{d=null}
 if(d)for(const k of['tax','sss','philhealth','pagibig','gsis','pension','ofw','kasambahay','voluntary','mp2'])d[k]?.sort((a,b)=>a.from.localeCompare(b.from));if(d){d.helps=(Array.isArray(d.helps)?d.helps:[]).filter(x=>x&&typeof x.id==='string'&&typeof x.title==='string'&&Array.isArray(x.steps)&&x.steps.length);d.helpGroups=(Array.isArray(d.helpGroups)?d.helpGroups:[]).filter(Array.isArray)}return d}
-async function start(d){R=await rates();if(!R){say("Couldn't load the current rates. Reload to try again.");return}content();years();fill();$('fDate').value=today();if(d?.f){F.forEach((i,n)=>$(i).value=d.f[n]);editing=d.editing;touched=d.touched;view=d.view||'log'}try{route();draw()}catch(e){console.error(e)}open();try{const w=JSON.parse(ss()||'null');if(w&&$('sheet').hidden)openWalk(w[0],w[1])}catch{}}
+async function start(d){try{if(history.state?.tour)history.replaceState(null,'')}catch{}R=await rates();if(!R){say("Couldn't load the current rates. Reload to try again.");return}content();years();fill();$('fDate').value=today();if(d?.f){F.forEach((i,n)=>$(i).value=d.f[n]);editing=d.editing;touched=d.touched;view=d.view||'log'}try{route();draw()}catch(e){console.error(e)}open();try{const w=JSON.parse(ss()||'null');if(w&&$('sheet').hidden)openWalk(w[0],w[1])}catch{}}
 start();
 }
 </script>
