@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ambag</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'sha256-qLX79EhY3riwRXE9xghDODNsfoD13NQee9y/duasnAA=' 'sha256-lP6LQRV7m+tS7a2MVKhJY8xSStPb9bPNmUuCAANnslU=' 'sha256-Y1a9/m4/mA/vdx9C3G1m+cjjmuTSNV6O+PwCaVFqeHs=' 'sha256-TDJybwnsTLDUAmQGt9+CcnRiVgFlV8xYgkfWP8omVsk=' 'sha256-g59kjB/U3gFhANyirq5BWfZqinwSdb0SBqTJuG7YFUA=' 'sha256-MUZNr8yoDaOLojtpjpFR0TnD3UaB2fyTLpB13DkVpa0=';style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;img-src 'self' data: blob:;media-src 'self' blob:;connect-src 'self';manifest-src 'self';worker-src 'self';base-uri 'none';form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'sha256-2GfUHydM79jluxvqBjJunZXxnO1QCLzRpObGfhDDfkk=' 'sha256-lP6LQRV7m+tS7a2MVKhJY8xSStPb9bPNmUuCAANnslU=' 'sha256-Y1a9/m4/mA/vdx9C3G1m+cjjmuTSNV6O+PwCaVFqeHs=' 'sha256-TDJybwnsTLDUAmQGt9+CcnRiVgFlV8xYgkfWP8omVsk=' 'sha256-g59kjB/U3gFhANyirq5BWfZqinwSdb0SBqTJuG7YFUA=' 'sha256-MUZNr8yoDaOLojtpjpFR0TnD3UaB2fyTLpB13DkVpa0=';style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;img-src 'self' data: blob:;media-src 'self' blob:;connect-src 'self';manifest-src 'self';worker-src 'self';base-uri 'none';form-action 'none'">
 <meta name="description" content="A free guide to Philippine taxes and contributions: SSS, PhilHealth, Pag-IBIG, GSIS and BIR. Not a government app.">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
@@ -95,7 +95,7 @@ bind(x){W=x;if(app||(android&&x.isSet()))navigator.storage?.persist?.().catch?.(
 phone,show(){show()},
 first(){if(!app&&(phone||inapp))show()},
 // Messenger and the like first help people out to a real browser. The iPhone Home Screen app keeps its own memory: with no records in it, the film was just seen in Safari
-film(has){return(!inapp||skipped)&&!(ios&&app&&!has)},
+film(has){if(ios&&app&&!has){try{localStorage['ambag-film']='1'}catch{}return false}return!inapp||skipped},
 ok:()=>app?(phone?'Saved on this phone':'Saved on this computer'):'Saved in this browser only',
 card(keeps){if(!keeps)return{h:'Nothing is being saved here',p:inapp?`Open Ambag in ${home}, or keep a backup.`:'Private browsing may be on. Keep a backup.',b:inapp?'Show me how':'Back up'};
 if(app)return null;if(inapp)return{h:`Open Ambag in ${home}`,p:'This small browser can lose your records.',b:'Show me how'};
