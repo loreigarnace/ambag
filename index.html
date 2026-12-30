@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ambag</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'sha256-xoTLeuLNLGWb90CMajyBjJMwjDjizEDsaJKZc1lg9Yg=' 'sha256-Y1a9/m4/mA/vdx9C3G1m+cjjmuTSNV6O+PwCaVFqeHs=' 'sha256-TDJybwnsTLDUAmQGt9+CcnRiVgFlV8xYgkfWP8omVsk=' 'sha256-Do+lZOgRXmpRmbiB/c/+QRiWlkDO6wopKJiYrr+Lw4A=' 'sha256-MUZNr8yoDaOLojtpjpFR0TnD3UaB2fyTLpB13DkVpa0=';style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;img-src 'self' data: blob:;media-src 'self' blob:;connect-src 'self';manifest-src 'self';worker-src 'self';base-uri 'none';form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'sha256-yBfq0CwfIPKnx+VmxhYAGUv+FU0xKyGhTGaNRhehtjc=' 'sha256-lP6LQRV7m+tS7a2MVKhJY8xSStPb9bPNmUuCAANnslU=' 'sha256-Y1a9/m4/mA/vdx9C3G1m+cjjmuTSNV6O+PwCaVFqeHs=' 'sha256-TDJybwnsTLDUAmQGt9+CcnRiVgFlV8xYgkfWP8omVsk=' 'sha256-g59kjB/U3gFhANyirq5BWfZqinwSdb0SBqTJuG7YFUA=' 'sha256-MUZNr8yoDaOLojtpjpFR0TnD3UaB2fyTLpB13DkVpa0=';style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;img-src 'self' data: blob:;media-src 'self' blob:;connect-src 'self';manifest-src 'self';worker-src 'self';base-uri 'none';form-action 'none'">
 <meta name="description" content="A free guide to Philippine taxes and contributions: SSS, PhilHealth, Pag-IBIG, GSIS and BIR. Not a government app.">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
@@ -84,9 +84,10 @@ addEventListener('appinstalled',()=>{ask=null;hide();W?.redraw();W?.toast('Ambag
 document.addEventListener('click',e=>{const a=e.target.closest?.('a[href]');if(a&&/^https?:$/.test(a.protocol)&&a.origin!==location.origin){a.target='_blank';a.rel='noopener noreferrer'}},true);
 if('serviceWorker'in navigator){const had=!!navigator.serviceWorker.controller;let fresh=false,seen=Date.now();
 navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-seen>36e5){seen=Date.now();r.update().catch(()=>{})}})).catch(()=>{});
-// keep the pictures for offline use once the page has settled
-navigator.serviceWorker.ready.then(r=>setTimeout(()=>r.active?.postMessage('fill'),2500)).catch(()=>{});
-navigator.serviceWorker.addEventListener('controllerchange',()=>{fresh=had;setTimeout(()=>navigator.serviceWorker.controller?.postMessage('fill'),1500)});
+// keep the pictures for offline use once the page has settled, and never while the film is still loading
+const fill=(sw,ms)=>setTimeout(()=>$('film')&&!$('film').hidden?fill(sw,2000):sw()?.postMessage('fill'),ms);
+navigator.serviceWorker.ready.then(r=>fill(()=>r.active,2500)).catch(()=>{});
+navigator.serviceWorker.addEventListener('controllerchange',()=>{fresh=had;fill(()=>navigator.serviceWorker.controller,1500)});
 // a new version starts the next time Ambag is put away, and never while something is half typed
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&fresh&&W?.idle())location.reload()})}
 return{app,ios,android,inapp,
@@ -111,7 +112,8 @@ const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=fil
 })();
 </script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" id="face" media="print" crossorigin href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
+<script>{const f=document.getElementById("face"),on=()=>f.media="all";f.sheet?on():f.addEventListener("load",on)}</script>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#dfe5ff,#050609);--card:light-dark(#ffffff8c,#ffffff0f);--solid:light-dark(#ffffffb8,#ffffff17);--sheet:light-dark(#eceeffee,#0d0f17f2);--ink:light-dark(#10122b,#f5f6fb);--soft:light-dark(#42476c,#a9aec4);--line:light-dark(#5b62a826,#ffffff1c);--edge:light-dark(#ffffffd9,#ffffff24);--field:light-dark(#ffffffa6,#ffffff12);--red:light-dark(#bb2f1c,#ff917d);--ok:light-dark(#08704b,#6ff0bd);--on:light-dark(#4b46e0,#ffffff);--onink:light-dark(#fff,#0a0b12);
 --lift:0 18px 36px -22px light-dark(#3a3f9c73,#000);
@@ -257,6 +259,7 @@ nav a{flex:1;text-align:center;text-decoration:none;font-size:13px;letter-spacin
 nav svg{width:42px;height:38px;padding:8px 10px;border-radius:99px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 nav a.on{color:var(--ink);font-weight:500}nav a.on svg{background:var(--on);color:var(--onink);box-shadow:0 8px 20px -6px light-dark(#4b46e0,#ffffff66)}
 #sheet{position:fixed;inset:0;z-index:6;background:light-dark(#2a2d6a66,#000000a6);display:grid;align-items:end;justify-items:center}
+#sheet::after,#pop::after{content:"";position:absolute;top:100%;left:0;right:0;height:60vh;max-width:560px;margin:auto;background:light-dark(#e9ebff,#0d0e1a)}
 #sheet .pane{background:var(--sheet);-webkit-backdrop-filter:blur(30px) saturate(1.5);backdrop-filter:blur(30px) saturate(1.5);border:1px solid var(--edge);width:100%;max-width:560px;max-height:92%;overflow:auto;border-radius:36px 36px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px))}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(108px + env(safe-area-inset-bottom,0px));margin:auto;max-width:460px;background:light-dark(#10122b,#f5f6fb);color:light-dark(#fff,#10122b);border-radius:99px;padding:6px 6px 6px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;z-index:9}#toast button{background:transparent;color:inherit;border-color:#8888}
 .log{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:14px 18px;background:var(--card);border:1px solid var(--edge);border-radius:26px;margin-bottom:8px}.log b{overflow-wrap:anywhere}.log .amt{font-weight:500;font-size:18px;text-align:right}.log .acts{grid-column:1/-1;display:flex;gap:8px}.log .acts button{min-height:44px;padding:0 16px;font-size:14px}
@@ -277,7 +280,7 @@ body.wait :is(#heroAmt,#heroLeft,#chip,#stackBar,.tile .amt,.tile .why,#nextDue,
 #film{position:fixed;inset:0;z-index:20;overflow:hidden;background:#eef1ff;color:#10122b;color-scheme:light;touch-action:manipulation}
 #film video,#film>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 #film button{position:absolute;z-index:1;min-height:46px;padding:0 20px;border:0;border-radius:99px;background:#ffffffe0;color:#10122b;font-weight:600;font-size:16px;box-shadow:0 10px 30px -12px #2a2d6a80,inset 0 0 0 1px #fff;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-#film button:focus-visible{outline:3px solid #4b46e0;outline-offset:2px}
+#film:focus{outline:0}#film button:focus-visible{outline:3px solid #4b46e0;outline-offset:2px}
 #filmX{top:calc(14px + env(safe-area-inset-top,0px));right:calc(16px + env(safe-area-inset-right,0px))}
 #filmS{bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;translate:-50% 0;display:flex;align-items:center;gap:9px;white-space:nowrap}#filmS svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #film button#filmP{left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));translate:-50% 0;min-height:58px;padding:0 44px;font-size:20px;color:#fff;background:linear-gradient(180deg,#6865f4,#4742dc)}
@@ -447,7 +450,7 @@ if(!CSS.supports('color','light-dark(#000,#fff)')){const s=document.querySelecto
 </div></div>
 <div id="pop" hidden role="dialog" aria-modal="true" aria-labelledby="popH"><div class="pane" id="popIn"></div></div>
 <div id="tour" hidden><div id="hole"></div><div id="fing"></div><div id="tip" role="dialog" aria-modal="true" aria-label="Tour"></div><p id="tipL" class="vh" role="status"></p></div>
-<div id="film" hidden role="dialog" aria-modal="true" aria-label="Ambag intro" aria-describedby="filmT"></div>
+<div id="film" hidden tabindex="-1" role="dialog" aria-modal="true" aria-label="Ambag intro" aria-describedby="filmT"></div>
 <div id="get" hidden role="dialog" aria-modal="true" aria-labelledby="getH"><div class="pane"><div id="getR"></div><h2 id="getH" tabindex="-1"></h2><p class="small" id="getP"></p><ol id="getL"></ol><div class="segs" id="getS" aria-hidden="true"></div><div class="row" style="margin:0;justify-content:space-between"><button id="getX"></button><button class="go" id="getA" hidden></button></div></div><span id="getW" aria-hidden="true"></span></div>
 <div id="toast" role="status" hidden><span></span><button id="toastB" hidden></button><button>Undo</button></div>
 
@@ -1148,7 +1151,7 @@ function firstFilm(){if(ls(FILM)==='1'||S.film||(web&&!web.film(isSet()))||!$('f
 function playFilm(again){const f=$('film');if(!f.hidden)return;const calm=!again&&(still0()||navigator.connection?.saveData),back=document.activeElement;let over=false,ran=false,blob='',wait;
 f.innerHTML=`<img src="img/intro.webp" alt="" hidden><video playsinline preload="auto" aria-hidden="true"></video><i id="filmB"></i><button id="filmX">Skip</button><button id="filmS"></button><button id="filmP" hidden>Play</button><p class="vh" id="filmT">Ambag shows what to pay for SSS, PhilHealth, Pag-IBIG, GSIS and BIR, when to pay it, and how. It also shows the help you can get. Free. Not a government app.</p>`;
 const v=f.querySelector('video'),img=f.querySelector('img'),s=$('filmS'),p=$('filmP');v.muted=!again;v.disableRemotePlayback=true;
-const snd=()=>{s.innerHTML=v.muted?MUT+'Tap for sound':SPK+'Sound on';s.setAttribute('aria-label',v.muted?'Turn sound on':'Turn sound off')},ask=()=>{clearTimeout(wait);img.hidden=p.hidden=false;v.hidden=s.hidden=true;p.focus({preventScroll:true})};
+const snd=()=>{s.innerHTML=v.muted?MUT+'Tap for sound':SPK+'Sound on';s.setAttribute('aria-label',v.muted?'Turn sound on':'Turn sound off')},ask=()=>{clearTimeout(wait);img.hidden=p.hidden=false;v.hidden=s.hidden=true;f.focus({preventScroll:true})};
 const end=saw=>{if(over)return;over=true;clearTimeout(wait);if(saw)seenFilm();v.pause();removeEventListener('popstate',gone);document.removeEventListener('visibilitychange',vis);shut=Date.now();f.classList.add('out');
 setTimeout(()=>{f.hidden=true;f.classList.remove('out');v.removeAttribute('src');v.load();f.innerHTML='';if(blob)URL.revokeObjectURL(blob);if($('get'))$('get').inert=false;lock(false);shut=Date.now();const g=$('get')&&!$('get').hidden?$('getH'):!$('sheet').hidden?$('stepQ'):again&&back?.isConnected?back:$('here');g.focus({preventScroll:true});if(!again)setTimeout(()=>offerTour(),500)},still0()?0:300)};
 const gone=()=>end(true),vis=()=>{if(!document.hidden&&ran&&!v.ended)v.play().catch(()=>{})};
@@ -1156,8 +1159,8 @@ const go=()=>{clearTimeout(wait);wait=setTimeout(()=>{if(!ran)end(false)},9000);
 v.onplaying=()=>{if(!ran&&!over){ran=true;clearTimeout(wait);seenFilm()}};v.ontimeupdate=()=>{$('filmB')&&($('filmB').style.transform=`scaleX(${v.currentTime/(v.duration||28)})`)};v.onended=()=>end(true);
 // some hosts can't send a film in pieces, which iPhones ask for: fetch it whole once, then give up quietly
 v.onerror=async()=>{if(over||!v.getAttribute('src'))return;if(blob)return end(false);try{const r=await fetch('intro.mp4');if(!r.ok)throw 0;blob=URL.createObjectURL(new Blob([await r.arrayBuffer()],{type:'video/mp4'}));if(over)return;v.src=blob;if(p.hidden)go()}catch{end(false)}};
-$('filmX').onclick=()=>end(true);s.onclick=()=>{v.muted=!v.muted;snd()};p.onclick=()=>{img.hidden=p.hidden=true;v.hidden=s.hidden=false;v.muted=false;snd();$('filmX').focus({preventScroll:true});go()};f.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();end(true)}};
-snd();f.hidden=false;lock(true);if($('get'))$('get').inert=true;$('toast').hidden=true;addEventListener('popstate',gone);document.addEventListener('visibilitychange',vis);$('filmX').focus({preventScroll:true});v.src='intro.mp4';calm?ask():go()}
+$('filmX').onclick=()=>end(true);s.onclick=()=>{v.muted=!v.muted;snd()};p.onclick=()=>{img.hidden=p.hidden=true;v.hidden=s.hidden=false;v.muted=false;snd();f.focus({preventScroll:true});go()};f.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();end(true)}};
+snd();f.hidden=false;lock(true);if($('get'))$('get').inert=true;$('toast').hidden=true;addEventListener('popstate',gone);document.addEventListener('visibilitychange',vis);f.focus({preventScroll:true});v.src='intro.mp4';calm?ask():go()}
 // once for everybody: after the first setup, or the next time someone who already uses Ambag opens it
 let newbie=false;
 function offerTour(){const a=document.activeElement,fresh=newbie&&isSet(),t1=()=>{if(S.tour!==2)set({tour:1})};if(Q||!R||!ready||S.tour||!(S.setup||isSet())||offer||busy||editing||$('s-home').hidden||['sheet','pop','get','film'].some(i=>$(i)&&!$(i).hidden)||/^(INPUT|TEXTAREA|SELECT)$/.test(a?.tagName))return;if(!$('toast').hidden&&(undo||!$('toastB').hidden)){clearTimeout(offerTour.t);offerTour.t=setTimeout(()=>offerTour(),1200);return}
